@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository Overview
 
-This is a collection of reusable GitHub Actions workflows designed to provide comprehensive CI/CD automation for multiple languages and platforms. The workflows support Node.js, Python, Java, Gradle, Maven, and Bash projects with automated testing, building, and publishing to various registries (Docker, npm, PyPI, Firefox and Thunderbird add-ons, Android APK releases).
+This is a collection of reusable GitHub Actions workflows designed to provide comprehensive CI/CD automation for multiple languages and platforms. The workflows support Node.js, Python, Java, Gradle, Maven, and Bash projects with automated testing, building, and publishing to various registries (Docker, npm, PyPI, Firefox and Thunderbird add-ons).
 
 ## Architecture
 
@@ -28,7 +28,6 @@ build-test-publish.yml (orchestrator)
 ├── publish-python-libraries.yml (conditional)
 ├── publish-maven-central.yml (conditional)
 ├── publish-firefox-extension.yml (conditional)
-├── release-android-apk.yml (conditional)
 ├── release-github.yml (conditional)
 ├── post-publish-verification.yml (verifies published Docker images)
 └── summarize-workflow.yml (always runs after all jobs)
@@ -56,7 +55,6 @@ Each specialized for different targets:
 - **npm**: Version comparison, multi-library support, input sanitization, dry-run validation, **uses OIDC Trusted Publishing (no NPM_TOKEN required)**, **SBOM generation and attestation with Sigstore**
 - **Python**: artifact validation + version tag; the direct `uv publish` step is **parked** (PyPI Trusted Publishing does not work through a reusable workflow) — publish from a tag-triggered workflow in the calling repo
 - **Firefox/Thunderbird**: XPI packaging, publishing to AMO or ATN via `addon_api_url_prefix`; `addon_approval_timeout` defaults to `0` because AMO never auto-signs listed add-ons, so there is no signed XPI to wait for
-- **Android**: APK building; the signing keystore comes from the `ANDROID_KEYSTORE` secret (base64) and is never generated, because a regenerated key breaks updates of installed apps
 - **GitHub**: Release creation with artifact attachment, supports `overwrite_release` for non-semver workflows
 
 #### NPM SBOM Attestation
@@ -259,7 +257,6 @@ build-test-publish.yml execution flow:
       ├─ publish_npm_libraries
       ├─ publish_python_libraries
       ├─ publish_firefox_extension
-      ├─ release_android_apk
       ├─ release_github
       ├─ publish_crates_io
       └─ publish_maven_central
@@ -295,7 +292,7 @@ This dramatically reduces validation overhead while maintaining safety guarantee
 
 #### Expressions in `run:` scripts
 - No `${{ … }}` inside a `run:` script. GitHub expands the expression before the shell runs, so the value becomes script text. Every value (inputs, step outputs, `github.*`, `matrix.*`, secrets) reaches the script through the step's `env:`; `env.X` is read as `$X`. A value is used as a double-quoted variable, unless it is a list of arguments that has to be split on purpose (`$CLIPPY_ARGS` in the clippy step).
-- Naming: the input name in upper case (`app_root` becomes `APP_ROOT`). Command inputs use `TOOL` for `inputs.tool` and the input name in upper case with the suffix `_SCRIPT` (`INSTALL_SCRIPT`, `LINT_SCRIPT`, `BUILD_MAIN_SCRIPT`), except for names that already end in `script` (`post_build_script` becomes `POST_BUILD_SCRIPT`), because these variables are exported into the caller's build and bare names such as `TEST` are too generic.
+- Naming: the input name in upper case (`root_dir` becomes `ROOT_DIR`). Command inputs use `TOOL` for `inputs.tool` and the input name in upper case with the suffix `_SCRIPT` (`INSTALL_SCRIPT`, `LINT_SCRIPT`, `BUILD_MAIN_SCRIPT`), except for names that already end in `script` (`post_build_script` becomes `POST_BUILD_SCRIPT`), because these variables are exported into the caller's build and bare names such as `TEST` are too generic.
 - Command inputs are code by design and run through `eval`. The ones appended to `tool` (`install`, `format`, `lint`, `test`, `e2e`, `build_branch`, `build_main`, `post_build_script`) run as `eval "$TOOL $INSTALL_SCRIPT"`, `eval "$TOOL $LINT_SCRIPT"` and so on; `docker_pre` and `release_pre` are whole commands without the `tool` prefix and run as `eval "$DOCKER_PRE_SCRIPT"` and `eval "$RELEASE_PRE_SCRIPT"` once their workflows are migrated. A caller must never fill them from untrusted context (a pull request title, a branch name, issue text).
 - Steps that use `eval` need a runner whose default shell is bash (no Windows runners).
 - The rule covers `run:` only, not `if:`, `with:`, `name:` or `working-directory:`.
@@ -367,7 +364,7 @@ Key parameters:
 - `trivy_exit_code`: Fail build on vulnerabilities (default: `1`)
 - Platform-specific metadata (`docker_meta`, `xpi_path`, etc.)
 
-**Complete input list** (51; mirror of `workflow_call.inputs` — verify against the
+**Complete input list** (50; mirror of `workflow_call.inputs` — verify against the
 YAML before relying on it):
 
 | Group | Inputs |
@@ -383,7 +380,6 @@ YAML before relying on it):
 | Maven | `publish_maven_central`, `maven_central_dry_run` |
 | Rust | `rust_version`, `enable_clippy`, `enable_rustfmt`, `clippy_args`, `cargo_features`, `cargo_dry_run`, `cargo_package_name`, `cargo_publish_flags` |
 | Extensions | `xpi_path`, `addon_api_url_prefix`, `addon_channel`, `addon_approval_timeout` |
-| Android | `app_root` |
 | Release | `publish_github_release`, `release_pre` |
 | Security | `semgrep_rules`, `npm_audit_omit_dev`, `npm_audit_severity_threshold`, `trivy_severity`, `trivy_exit_code` |
 
@@ -424,7 +420,6 @@ not run":
 | npm | `library_path` (**not** `libraries`) |
 | PyPI (tag only, upload parked) | `tool: uv` **and** `publish_python_libraries: true` |
 | Firefox / Thunderbird | `xpi_path` |
-| Android | `app_root` |
 | GitHub release | `artifact_path` **and** `publish_github_release: true` |
 | crates.io | `tool: cargo` |
 | Maven Central | `publish_maven_central: true` (tool must be `./gradlew`; secrets checked at runtime) |
@@ -514,14 +509,12 @@ Renovate's custom managers track:
 - **npm CLI** — the `npm install -g npm@<major>` pin; minor/patch updates are
   disabled since the pin only expresses a major.
 - **Java** — the `java_version` input default in `test-and-build.yml` /
-  `build-test-publish.yml` / `publish-maven-central.yml` /
-  `release-android-apk.yml`.
+  `build-test-publish.yml` / `publish-maven-central.yml`.
   All defaults are the same major (25) and a caller may ask for another one
-  through `java_version`, which the orchestrator also passes to the Android
-  release job. A major update is never opened on its own: it waits as a
+  through `java_version`. A major update is never opened on its own: it waits as a
   checkbox in the Dependency Dashboard (`dependencyDashboardApproval`) until
   someone asks for the PR. Changing the default major is a deliberate, tested
-  change — JDK 25 needs Gradle 9.1+, so an `app_root` caller with an older
+  change — JDK 25 needs Gradle 9.1+, so a caller with an older
   Gradle wrapper has to pass a `java_version` its wrapper supports. The pins
   express a major
   only, so `extractVersionTemplate` cuts the datasource's full versions

@@ -73,11 +73,6 @@ on:
         default: "ubuntu-latest"
         required: false
         type: string
-      app_root:
-        description: "app root"
-        default: ""
-        required: false
-        type: string
       java_version:
         description: "Java version to use"
         default: "25"
@@ -630,13 +625,6 @@ jobs:
         with:
           name: build
           path: ${{ inputs.root_dir }}/${{ inputs.artifact_path }}
-
-      - name: upload app artifact (from app_root)
-        if: ${{ github.event_name == 'push' && inputs.app_root != '' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: app
-          path: ${{ inputs.app_root }}
 
   # Signs the SBOM against the uploaded build artifact. Its own job so the OIDC
   # token never shares a runner with npm ci or the project's scripts; it only

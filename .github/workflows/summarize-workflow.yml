@@ -31,10 +31,6 @@ on:
         description: "Result of firefox extension publishing"
         required: true
         type: string
-      release_android_apk_result:
-        description: "Result of android apk release"
-        required: true
-        type: string
       release_github_result:
         description: "Result of github release"
         required: true
@@ -129,9 +125,6 @@ jobs:
           [[ -n "$result" ]] && artifacts+=("$result")
 
           result=$(add_job_row "Firefox Extension" "${{ inputs.publish_firefox_extension_result }}" "Published" "firefox")
-          [[ -n "$result" ]] && artifacts+=("$result")
-
-          result=$(add_job_row "Android APK" "${{ inputs.release_android_apk_result }}" "Released" "android")
           [[ -n "$result" ]] && artifacts+=("$result")
 
           result=$(add_job_row "GitHub Release" "${{ inputs.release_github_result }}" "Created" "github")
