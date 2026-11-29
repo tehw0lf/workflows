@@ -55,7 +55,7 @@ The main orchestrator workflow that handles the complete CI/CD pipeline.
 - ✅ Multi-language support (Node.js, Python, Rust, Java, Gradle, Bash)
 - ✅ **Triple-layer security scanning** (pre-build source + post-build artifacts + post-publish verification)
 - ✅ Automated testing and building
-- ✅ Multi-platform publishing (Docker, npm, PyPI, crates.io, Maven Central, Firefox, Android)
+- ✅ Multi-platform publishing (Docker, npm, PyPI, crates.io, Maven Central, Firefox)
 - ✅ Conditional deployment based on branch and inputs
 
 **Required Inputs:**
@@ -104,12 +104,12 @@ _npm publishing_
 | `npm_namespace` | `@tehw0lf` | npm scope |
 | `cyclonedx_ignore_npm_errors` | `false` | Pass `--ignore-npm-errors` during SBOM generation (needed with `overrides`) |
 
-_Python, Rust, Firefox, Android, GitHub releases_
+_Python, Rust, Firefox, GitHub releases_
 
 | Input | Default | Description |
 |---|---|---|
 | `publish_python_libraries` | `false` | Validate build + tag for PyPI release (requires `tool: uv`; upload is parked, see §5) |
-| `java_version` | `25` | JDK major version (Temurin) for `tool: ./gradlew` or `mvn`, and for the Android APK release job (`app_root`). JDK 25 needs Gradle 9.1+; with an older wrapper pass `java_version: "21"` |
+| `java_version` | `25` | JDK major version (Temurin) for `tool: ./gradlew` or `mvn`. JDK 25 needs Gradle 9.1+; with an older wrapper pass `java_version: "21"` |
 | `go_version` | `""` | Go version for `tool: go`; empty reads it from `go.mod` |
 | `rust_version` | `stable` | Rust toolchain version |
 | `enable_clippy` | `true` | Run Clippy |
@@ -127,7 +127,6 @@ _Python, Rust, Firefox, Android, GitHub releases_
 | `addon_channel` | `listed` | Extension target channel |
 | `addon_approval_timeout` | `0` | Milliseconds to wait for AMO approval and the signed XPI. `0` succeeds once upload and validation pass — what listed add-ons need, since AMO never auto-signs them. Set a value only for unlisted add-ons. AMO only, ignored by ATN |
 | `xpi_path` | `""` | Path to the packaged `.xpi` — gates the Firefox job |
-| `app_root` | `""` | Android app root — gates the APK release job |
 | `publish_github_release` | `false` | Set to `true` to create a GitHub release |
 | `release_pre` | `""` | Script to run before the release |
 
@@ -168,7 +167,7 @@ run that dies at startup.
 
 **Inputs that gate a job.** Several publishing jobs run only when a specific input is
 non-empty, in addition to requiring a `push` event: `docker_meta` (Docker),
-`library_path` (npm), `xpi_path` (Firefox/Thunderbird), `app_root` (Android),
+`library_path` (npm), `xpi_path` (Firefox/Thunderbird),
 `artifact_path` **and** `publish_github_release: true` (GitHub release),
 `tool: uv` **plus** `publish_python_libraries: true` (PyPI, which tags rather
 than uploads — see §5), `tool: cargo` alone (crates.io), and
@@ -336,18 +335,7 @@ Publishes Firefox browser extensions to Mozilla Add-ons.
 - ✅ AMO (addons.mozilla.org) publishing
 - ✅ Timeout protection (15 minutes)
 
-### 9. Android APK (`release-android-apk.yml`)
-
-Builds and releases Android APK files.
-
-**Features:**
-- ✅ Signing keystore from the `ANDROID_KEYSTORE` secret; never generated, so every release is signed with the same key
-- ✅ JDK chosen by the caller through `java_version` (default 25); an app whose Gradle wrapper is older than 9.1 has to pass a JDK that wrapper supports
-- ✅ APK signing and alignment
-- ✅ GitHub releases integration
-- ✅ Timeout protection (30 minutes)
-
-### 10. GitHub Releases (`release-github.yml`)
+### 9. GitHub Releases (`release-github.yml`)
 
 Creates GitHub releases with artifacts.
 
@@ -380,7 +368,7 @@ One release, many assets: `artifact_path` attaches everything in the directory t
 the single release, so a repo producing three client-specific ZIPs needs one
 workflow, not three.
 
-### 11. Workflow Summary (`summarize-workflow.yml`)
+### 10. Workflow Summary (`summarize-workflow.yml`)
 
 Aggregates and reports results from all publishing workflows.
 
@@ -391,7 +379,7 @@ Aggregates and reports results from all publishing workflows.
 - ✅ Refactored from 90 lines to 30 lines (67% reduction) using helper functions
 - ✅ Quick timeout (5 minutes)
 
-### 12. Security Scan Source (`security-scan-source.yml`)
+### 11. Security Scan Source (`security-scan-source.yml`)
 
 **Pre-build security layer** that scans source code and dependencies before building.
 
@@ -420,7 +408,7 @@ with:
 - ✅ Industry-standard tools used by major projects
 - ✅ Active maintenance and community support
 
-### 13. Security Scan Artifacts (`security-scan-artifacts.yml`)
+### 12. Security Scan Artifacts (`security-scan-artifacts.yml`)
 
 **Pre-publish security layer** that scans build artifacts before publishing.
 
@@ -432,7 +420,7 @@ with:
 - ✅ **Security gate**: Blocks publishing of vulnerable artifacts
 - ✅ Timeout protection (20 minutes)
 
-### 14. Post-Publish Verification (`post-publish-verification.yml`)
+### 13. Post-Publish Verification (`post-publish-verification.yml`)
 
 **Post-publish security layer** that verifies published Docker images.
 
@@ -458,7 +446,7 @@ with:
 4. **Publish**: Docker images, npm packages, PyPI packages, etc.
 5. **Post-publish** (post-publish-verification.yml): Verify published Docker images → Detect supply chain attacks ✅
 
-### 15. npm Audit Auto-Fix (`npm-audit-autofix.yml`)
+### 14. npm Audit Auto-Fix (`npm-audit-autofix.yml`)
 
 **Automatic remediation** for npm audit failures on Dependabot PRs. Called automatically by `security-scan-source.yml` when `npm audit` fails on a Dependabot PR.
 
@@ -558,10 +546,6 @@ GITHUB_TOKEN: # Auto-provided by GitHub
 # For Firefox extensions
 ADDON_API_KEY: # AMO or ATN API key, matching addon_api_url_prefix
 ADDON_API_SECRET: # AMO or ATN API secret, matching addon_api_url_prefix
-
-# For Android builds
-ANDROID_STOREPASS: # Android keystore password
-ANDROID_KEYSTORE: # base64 -w0 keystore.jks; required for Nx/Capacitor apps (alias my-key)
 
 # For Nx Cloud (optional)
 NX_CLOUD_ACCESS_TOKEN: # Nx Cloud access token
@@ -951,7 +935,6 @@ graph TD
     A --> D[publish-npm-libraries.yml]
     A --> E[publish-python-libraries.yml]
     A --> F[publish-firefox-extension.yml]
-    A --> G[release-android-apk.yml]
     A --> H[release-github.yml]
     A --> K[publish-crates-io.yml]
     A --> P[publish-maven-central.yml]
@@ -965,7 +948,6 @@ graph TD
     N --> D
     N --> E
     N --> F
-    N --> G
     N --> H
     N --> K
     C --> O

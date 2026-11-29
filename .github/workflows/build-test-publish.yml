@@ -3,10 +3,6 @@ name: universal workflow
 on:
   workflow_call:
     secrets:
-      ANDROID_STOREPASS:
-        required: false
-      ANDROID_KEYSTORE:
-        required: false
       MAVEN_CENTRAL_USERNAME:
         required: false
       MAVEN_CENTRAL_PASSWORD:
@@ -167,11 +163,6 @@ on:
         default: "ubuntu-latest"
         required: false
         type: string
-      app_root:
-        description: "app root"
-        default: ""
-        required: false
-        type: string
       publish_github_release:
         description: "publish github release"
         default: false
@@ -320,7 +311,6 @@ jobs:
       csp_index_html: ${{ inputs.csp_index_html }}
       csp_header_file: ${{ inputs.csp_header_file }}
       runner: ${{ inputs.runner }}
-      app_root: ${{ inputs.app_root }}
       java_version: ${{ inputs.java_version }}
       go_version: ${{ inputs.go_version }}
       rust_version: ${{ inputs.rust_version }}
@@ -406,20 +396,6 @@ jobs:
       ADDON_API_KEY: ${{ secrets.ADDON_API_KEY }}
       ADDON_API_SECRET: ${{ secrets.ADDON_API_SECRET }}
 
-  release_android_apk:
-    if: ${{ github.event_name == 'push' && inputs.app_root != '' }}
-    needs: [test_and_build, security_scan_artifacts, set_git_tag]
-    uses: ./.github/workflows/release-android-apk.yml
-    with:
-      runner: ${{ inputs.runner }}
-      app_root: ${{ inputs.app_root }}
-      artifact_path: ${{ inputs.artifact_path }}
-      tool: ${{ inputs.tool }}
-      java_version: ${{ inputs.java_version }}
-    secrets:
-      ANDROID_STOREPASS: ${{ secrets.ANDROID_STOREPASS }}
-      ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
-
   release_github:
     if: ${{ github.event_name == 'push' &&  inputs.artifact_path != '' && inputs.publish_github_release }}
     needs: [test_and_build, security_scan_artifacts, set_git_tag]
@@ -484,7 +460,6 @@ jobs:
         publish_npm_libraries,
         publish_python_libraries,
         publish_firefox_extension,
-        release_android_apk,
         release_github,
         publish_crates_io,
         publish_maven_central,
@@ -499,7 +474,6 @@ jobs:
       publish_npm_libraries_result: ${{ needs.publish_npm_libraries.result }}
       publish_python_libraries_result: ${{ needs.publish_python_libraries.result }}
       publish_firefox_extension_result: ${{ needs.publish_firefox_extension.result }}
-      release_android_apk_result: ${{ needs.release_android_apk.result }}
       release_github_result: ${{ needs.release_github.result }}
       publish_crates_io_result: ${{ needs.publish_crates_io.result }}
       publish_maven_central_result: ${{ needs.publish_maven_central.result }}
