@@ -73,7 +73,7 @@ jobs:
           path: |
             /usr/local/bin/trivy
             ~/.cache/trivy
-          key: ${{ runner.os }}-trivy-v0.76.2
+          key: ${{ runner.os }}-trivy-v0.77.0
           restore-keys: |
             ${{ runner.os }}-trivy-
 
