@@ -257,7 +257,7 @@ jobs:
         if: ${{ inputs.tool == 'npm' || inputs.tool == 'yarn' }}
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "24.23.0"
+          node-version: "24.24.0"
           cache: "${{ inputs.tool }}"
           cache-dependency-path: |
             ${{ inputs.root_dir }}/package-lock.json
@@ -418,7 +418,7 @@ jobs:
       mode: "branch"
       head_ref: ${{ inputs.head_ref }}
       root_dir: ${{ inputs.root_dir }}
-      node_version: "24.23.0"
+      node_version: "24.24.0"
       omit_dev: ${{ inputs.npm_audit_omit_dev }}
       severity_threshold: ${{ inputs.npm_audit_severity_threshold }}
 
@@ -436,7 +436,7 @@ jobs:
       mode: "scheduled"
       base_branch: ${{ inputs.audit_fix_base_branch }}
       root_dir: ${{ inputs.root_dir }}
-      node_version: "24.23.0"
+      node_version: "24.24.0"
       omit_dev: ${{ inputs.npm_audit_omit_dev }}
       severity_threshold: ${{ inputs.npm_audit_severity_threshold }}
 
