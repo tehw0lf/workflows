@@ -23,6 +23,11 @@ on:
         default: ""
         required: false
         type: string
+      tag_prefix:
+        description: "prepended to the tag name, e.g. server- gives server-v1.5.0"
+        default: ""
+        required: false
+        type: string
 
 jobs:
   set_git_tag:
@@ -42,21 +47,30 @@ jobs:
         id: extract_version
         env:
           TOOL: ${{ inputs.tool }}
+          ARTIFACT_PATH: ${{ inputs.artifact_path }}
+          TAG_PREFIX: ${{ inputs.tag_prefix }}
         run: |
-          if [[ "${{ inputs.tool }}" == "npm" || "${{ inputs.tool }}" == "yarn" ]]; then
+          # The prefix is not echoed: a line break in it could start a workflow command.
+          # The ranges of a bracket expression follow the locale, so the check runs under LC_ALL=C.
+          if (LC_ALL=C; [[ "${TAG_PREFIX}" =~ [^A-Za-z0-9._/-] ]]) || [[ "${TAG_PREFIX}" == -* ]]; then
+            echo "::error::[Tag] Invalid tag_prefix: only A-Z a-z 0-9 . _ / - are allowed, and it must not start with -"
+            exit 1
+          fi
+
+          if [[ "${TOOL}" == "npm" || "${TOOL}" == "yarn" ]]; then
             VERSION=$(jq -r .version package.json)
-          elif [[ "${{ inputs.tool }}" == "uv" ]]; then
+          elif [[ "${TOOL}" == "uv" ]]; then
             if [[ -f pyproject.toml ]]; then
               VERSION=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
-            elif [[ -f "${{ inputs.artifact_path }}/version.json" ]]; then
-              VERSION=$(jq -r .version "${{ inputs.artifact_path }}/version.json")
+            elif [[ -f "${ARTIFACT_PATH}/version.json" ]]; then
+              VERSION=$(jq -r .version "${ARTIFACT_PATH}/version.json")
             else
               echo "::error::[Tag] Cannot find pyproject.toml or version.json for uv project"
               exit 1
             fi
-          elif [[ "${{ inputs.tool }}" == "cargo" ]]; then
+          elif [[ "${TOOL}" == "cargo" ]]; then
             VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
-          elif [[ "${{ inputs.tool }}" == "./gradlew" && -f gradle.properties ]]; then
+          elif [[ "${TOOL}" == "./gradlew" && -f gradle.properties ]]; then
             # Gradle projects conventionally keep the version in
             # gradle.properties. Read as text: this job has no JDK, and a
             # version computed in a build script falls through to the
@@ -121,18 +135,25 @@ jobs:
             echo "::error::[Tag] The version read from the manifest contains a control character (e.g. a line break); refusing to use it"
             exit 1
           fi
-          echo "release_tag=v${VERSION#v}" >> $GITHUB_OUTPUT
-          echo "::notice::[Tag] Extracted version: v${VERSION#v}"
+          RELEASE_TAG="${TAG_PREFIX}v${VERSION#v}"
+          if ! git check-ref-format "refs/tags/${RELEASE_TAG}"; then
+            echo "::error::[Tag] '${RELEASE_TAG}' is not a valid git tag name; check tag_prefix and the version"
+            exit 1
+          fi
+          echo "release_tag=${RELEASE_TAG}" >> $GITHUB_OUTPUT
+          echo "::notice::[Tag] Extracted tag: ${RELEASE_TAG}"
 
       - name: set git tag if not yet set
         if: ${{ steps.extract_version.outputs.release_tag != '' }}
         run: |
-          if git ls-remote --tags origin "${{ steps.extract_version.outputs.release_tag }}" | grep -q "${{ steps.extract_version.outputs.release_tag }}"; then
-            echo "::warning::[Tag] Tag ${{ steps.extract_version.outputs.release_tag }} already exists, skipping tag creation"
+          # ls-remote patterns match the tail of a ref name, so compare the whole ref.
+          if git ls-remote --tags origin "refs/tags/${RELEASE_TAG}" | cut -f2 | grep -qxF "refs/tags/${RELEASE_TAG}"; then
+            echo "::warning::[Tag] Tag ${RELEASE_TAG} already exists, skipping tag creation"
           else
-            git tag "${{ steps.extract_version.outputs.release_tag }}"
-            git push origin "${{ steps.extract_version.outputs.release_tag }}"
-            echo "::notice::[Tag] Created and pushed tag ${{ steps.extract_version.outputs.release_tag }}"
+            git tag -- "${RELEASE_TAG}"
+            git push origin "refs/tags/${RELEASE_TAG}"
+            echo "::notice::[Tag] Created and pushed tag ${RELEASE_TAG}"
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.extract_version.outputs.release_tag }}
