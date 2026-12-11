@@ -364,7 +364,7 @@ Key parameters:
 - `trivy_exit_code`: Fail build on vulnerabilities (default: `1`)
 - Platform-specific metadata (`docker_meta`, `xpi_path`, etc.)
 
-**Complete input list** (50; mirror of `workflow_call.inputs` — verify against the
+**Complete input list** (51; mirror of `workflow_call.inputs` — verify against the
 YAML before relying on it):
 
 | Group | Inputs |
@@ -380,7 +380,7 @@ YAML before relying on it):
 | Maven | `publish_maven_central`, `maven_central_dry_run` |
 | Rust | `rust_version`, `enable_clippy`, `enable_rustfmt`, `clippy_args`, `cargo_features`, `cargo_dry_run`, `cargo_package_name`, `cargo_publish_flags` |
 | Extensions | `xpi_path`, `addon_api_url_prefix`, `addon_channel`, `addon_approval_timeout` |
-| Release | `publish_github_release`, `release_pre` |
+| Release | `publish_github_release`, `release_pre`, `tag_prefix` |
 | Security | `semgrep_rules`, `npm_audit_omit_dev`, `npm_audit_severity_threshold`, `trivy_severity`, `trivy_exit_code` |
 
 Script inputs are appended to `tool`, so the value is the subcommand only
@@ -444,7 +444,7 @@ carries no version, e.g. a `pyproject.toml` used only for tool configuration.
 A leading `v` is stripped before tagging, so both `0.1.0` and `v0.1.0` in a
 `VERSION` file produce the tag `v0.1.0`.
 
-The pipeline tags `vX.Y.Z` and creates the release. If the tag already exists, the workflow fails — bump the version in the manifest to create a new release.
+The pipeline tags `<tag_prefix>vX.Y.Z` (`tag_prefix` is empty by default) and creates a release with the same tag. If the tag already exists, the tag step warns and skips it; if the release already exists, the release step skips it. Bump the version in the manifest to create a new release.
 
 **Example usage:**
 ```yaml

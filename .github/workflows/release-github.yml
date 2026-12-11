@@ -28,6 +28,11 @@ on:
         default: "."
         required: false
         type: string
+      tag_prefix:
+        description: "prepended to the tag name, e.g. server- gives server-v1.5.0"
+        default: ""
+        required: false
+        type: string
 
 jobs:
   release_github:
@@ -65,19 +70,27 @@ jobs:
         id: extract_version
         env:
           TOOL: ${{ inputs.tool }}
+          ARTIFACT_PATH: ${{ inputs.artifact_path }}
+          TAG_PREFIX: ${{ inputs.tag_prefix }}
         run: |
-          if [[ "${{ inputs.tool }}" == "npm" || "${{ inputs.tool }}" == "yarn" ]]; then
+          # The prefix is not echoed: a line break in it could start a workflow command.
+          if [[ "${TAG_PREFIX}" =~ [^A-Za-z0-9._/-] ]]; then
+            echo "::error::[Release] Invalid tag_prefix: only A-Z a-z 0-9 . _ / - are allowed"
+            exit 1
+          fi
+
+          if [[ "${TOOL}" == "npm" || "${TOOL}" == "yarn" ]]; then
             VERSION=$(jq -r .version package.json)
-          elif [[ "${{ inputs.tool }}" == "uv" ]]; then
+          elif [[ "${TOOL}" == "uv" ]]; then
             if [[ -f pyproject.toml ]]; then
               VERSION=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
-            elif [[ -f "${{ inputs.artifact_path }}/version.json" ]]; then
-              VERSION=$(jq -r .version "${{ inputs.artifact_path }}/version.json")
+            elif [[ -f "${ARTIFACT_PATH}/version.json" ]]; then
+              VERSION=$(jq -r .version "${ARTIFACT_PATH}/version.json")
             else
               echo "::error::[Release] Cannot find pyproject.toml or version.json for uv project"
               exit 1
             fi
-          elif [[ "${{ inputs.tool }}" == "cargo" ]]; then
+          elif [[ "${TOOL}" == "cargo" ]]; then
             VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
           elif [[ -f pyproject.toml ]]; then
             # Tool does not identify the ecosystem (e.g. "bash"), so fall back to
@@ -140,19 +153,25 @@ jobs:
             echo "::error::[Release] The version read from the manifest contains a control character (e.g. a line break); refusing to use it"
             exit 1
           fi
-          echo "release_tag=v${VERSION#v}" >> $GITHUB_OUTPUT
-          echo "::notice::[Release] Extracted version: v${VERSION#v}"
+          RELEASE_TAG="${TAG_PREFIX}v${VERSION#v}"
+          if ! git check-ref-format "refs/tags/${RELEASE_TAG}"; then
+            echo "::error::[Release] '${RELEASE_TAG}' is not a valid git tag name; check tag_prefix and the version"
+            exit 1
+          fi
+          echo "release_tag=${RELEASE_TAG}" >> $GITHUB_OUTPUT
+          echo "::notice::[Release] Extracted tag: ${RELEASE_TAG}"
 
       - name: check if release already exists
         if: ${{ steps.check_artifact_exists.outputs.exists == 'true' }}
         id: check_release_exists
         run: |
-          if gh release view "${{ steps.extract_version.outputs.release_tag }}" &>/dev/null; then
-            echo "::warning::[Release] Release ${{ steps.extract_version.outputs.release_tag }} already exists, skipping"
+          if gh release view -- "${RELEASE_TAG}" &>/dev/null; then
+            echo "::warning::[Release] Release ${RELEASE_TAG} already exists, skipping"
             echo "release_exists=true" >> $GITHUB_OUTPUT
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.extract_version.outputs.release_tag }}
 
       - name: run release pre script if present
         if: ${{ inputs.release_pre != '' && steps.check_artifact_exists.outputs.exists == 'true' && steps.check_release_exists.outputs.release_exists != 'true' }}
