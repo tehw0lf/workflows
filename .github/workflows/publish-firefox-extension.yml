@@ -77,6 +77,140 @@ jobs:
         env:
           XPI_PATH: ${{ inputs.xpi_path }}
 
+      # asks the store whether the manifest version already exists for the
+      # extension id, so a push without a version bump does not turn the job
+      # red. AMO (v5): GET addons/addon/<id>/versions/v<version>/, ATN (v4):
+      # GET addons/<id>/versions/<version>/, both with a JWT, the API is
+      # chosen by v5/v4 in api_url_prefix like the action does. Only HTTP 200
+      # skips the submission (an AMO version still in review counts). ATN
+      # answers 200 for any upload of the version, so there the response must
+      # also list files, which only an existing version has. 404, any other
+      # status, a network error, missing credentials or a crash of the check
+      # (continue-on-error) submit as before.
+      - name: check whether the version is already published
+        id: version_check
+        continue-on-error: true
+        shell: bash
+        env:
+          XPI_PATH: ${{ inputs.xpi_path }}
+          API_URL_PREFIX: ${{ inputs.api_url_prefix }}
+          ADDON_API_KEY: ${{ secrets.ADDON_API_KEY }}
+          ADDON_API_SECRET: ${{ secrets.ADDON_API_SECRET }}
+        run: |
+          python3 - <<'PY'
+          import base64
+          import hashlib
+          import hmac
+          import json
+          import os
+          import re
+          import secrets
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          import zipfile
+
+
+          def out(published):
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+                  fh.write(f"published={'true' if published else 'false'}\n")
+
+
+          def failed(reason):
+              print(f"::warning::[Addon] Version check failed ({reason}), submitting anyway")
+              out(False)
+              raise SystemExit(0)
+
+
+          def b64(data):
+              return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+          try:
+              with zipfile.ZipFile(os.environ["XPI_PATH"]) as xpi:
+                  manifest = json.loads(xpi.read("manifest.json"))
+              gecko = (manifest.get("browser_specific_settings") or {}).get("gecko") or (
+                  manifest.get("applications") or {}
+              ).get("gecko") or {}
+              version = manifest.get("version")
+              guid = gecko.get("id")
+          except (OSError, KeyError, ValueError, zipfile.BadZipFile, AttributeError):
+              failed("manifest unreadable")
+
+          if not isinstance(version, str) or not isinstance(guid, str) or not version or not guid:
+              failed("manifest has no version or gecko id")
+          if re.search(r"[\x00-\x1f\x7f]", version + guid):
+              failed("manifest version or id contains control characters")
+
+          prefix = os.environ.get("API_URL_PREFIX", "").rstrip("/")
+          q_guid = urllib.parse.quote(guid, safe="")
+          q_version = urllib.parse.quote(version, safe="")
+          if "v5" in prefix:
+              url = f"{prefix}/addons/addon/{q_guid}/versions/v{q_version}/"
+          elif "v4" in prefix:
+              url = f"{prefix}/addons/{q_guid}/versions/{q_version}/"
+          else:
+              failed("unknown API version in api_url_prefix")
+
+          key = os.environ.get("ADDON_API_KEY", "")
+          secret = os.environ.get("ADDON_API_SECRET", "")
+          if not key or not secret:
+              failed("API credentials missing")
+
+          now = int(time.time())
+          signing_input = (
+              b64(json.dumps({"alg": "HS256", "typ": "JWT"}).encode())
+              + "."
+              + b64(
+                  json.dumps(
+                      {"iss": key, "jti": secrets.token_hex(16), "iat": now, "exp": now + 60}
+                  ).encode()
+              )
+          )
+          token = signing_input + "." + b64(
+              hmac.new(secret.encode(), signing_input.encode(), hashlib.sha256).digest()
+          )
+
+          body = b""
+          try:
+              request = urllib.request.Request(
+                  url,
+                  headers={"Authorization": f"JWT {token}", "User-Agent": "tehw0lf-workflows"},
+              )
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  status = response.status
+                  body = response.read(1 << 20)
+          except urllib.error.HTTPError as err:
+              status = err.code
+          except Exception as err:
+              failed(type(err).__name__)
+
+          if status == 200 and "v4" in prefix and "v5" not in prefix:
+              # ATN answers 200 for any upload of this version, also one that
+              # failed validation and never became a version. Only a response
+              # that lists files belongs to an existing version.
+              try:
+                  files = json.loads(body).get("files")
+              except Exception:
+                  failed("unexpected response")
+              if not isinstance(files, list) or not files:
+                  print(f"::notice::[Addon] Version {version} of {guid} has no version at the store yet, submitting")
+                  out(False)
+                  raise SystemExit(0)
+
+          if status == 200:
+              print(
+                  f"::warning::[Addon] Version {version} of {guid} already exists at the store, skipping submission"
+              )
+              out(True)
+          elif status == 404:
+              print(f"::notice::[Addon] Version {version} of {guid} is not published yet, submitting")
+              out(False)
+          else:
+              failed(f"HTTP {status}")
+          PY
+
       # kewisch/action-web-ext talks to both AMO and ATN, selected by
       # api_url_prefix. AMO runs API v5, ATN runs addons-server API v4, and the
       # action branches on the prefix. The extension id is read from
@@ -87,6 +221,7 @@ jobs:
       # successfully after upload instead of failing on the missing signed XPI.
       # The submission still lands in the ATN review queue.
       - name: publish firefox extension
+        if: steps.version_check.outputs.published != 'true'
         uses: kewisch/action-web-ext@84a13bb9e1b6108c43788ba091c41ca1dba6ad45 # v2
         with:
           cmd: sign

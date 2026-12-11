@@ -334,6 +334,7 @@ Publishes Firefox browser extensions to Mozilla Add-ons.
 **Features:**
 - ✅ Automated packaging (XPI creation)
 - ✅ AMO (addons.mozilla.org) publishing
+- ✅ Skips the submission with a warning when the manifest version already exists at the store (on AMO also while it is still in review); a failed check falls back to submitting
 - ✅ Timeout protection (15 minutes)
 
 ### 9. GitHub Releases (`release-github.yml`)
