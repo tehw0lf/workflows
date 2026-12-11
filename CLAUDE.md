@@ -55,7 +55,7 @@ Each specialized for different targets:
 - **npm**: Version comparison, multi-library support, input sanitization, dry-run validation, **uses OIDC Trusted Publishing (no NPM_TOKEN required)**, **SBOM generation and attestation with Sigstore**
 - **Python**: artifact validation + version tag; the direct `uv publish` step is **parked** (PyPI Trusted Publishing does not work through a reusable workflow) — publish from a tag-triggered workflow in the calling repo
 - **Firefox/Thunderbird**: XPI packaging, publishing to AMO or ATN via `addon_api_url_prefix`; `addon_approval_timeout` defaults to `0` because AMO never auto-signs listed add-ons, so there is no signed XPI to wait for; a check before signing skips the submission with a warning when the store already has the manifest version (HTTP 200 from the version endpoint, on AMO also while in review; on ATN the response must also list files), and any other result (404, other status, network error, missing credentials, a crash of the check) submits as before
-- **GitHub**: Release creation with artifact attachment, supports `overwrite_release` for non-semver workflows
+- **GitHub**: Release creation with artifact attachment; the release `Release <tag_prefix>vX.Y.Z` is created on the tag `<tag_prefix>vX.Y.Z` from the manifest version (see GitHub Release Versioning), and an existing release is skipped
 
 #### NPM SBOM Attestation
 The npm publishing workflow generates and attests Software Bill of Materials (SBOM) for supply chain security:
