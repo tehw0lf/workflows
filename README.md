@@ -368,8 +368,9 @@ version the run warns rather than silently picking one, since that is a repo bug
 The git tag and the release are named `<tag_prefix>v<version>`; `tag_prefix` is
 empty by default. It is meant for repositories that call the orchestrator once per
 component, so that each component gets its own tags: `tag_prefix: server-` gives
-`server-v1.5.0`. Allowed characters are `A-Z a-z 0-9 . _ / -`, and the resulting
-tag must be a valid git tag name, otherwise the run fails. Docker image version
+`server-v1.5.0`. Allowed characters are `A-Z a-z 0-9 . _ / -` (ASCII only), the prefix must not
+start with `-`, and the resulting tag must be a valid git tag name, otherwise the
+run fails. Docker image version
 tags stay `v<version>`. A tag-triggered workflow in your repository (the Python
 publishing flow in §5) has to match the prefixed tag.
 

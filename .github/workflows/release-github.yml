@@ -74,8 +74,9 @@ jobs:
           TAG_PREFIX: ${{ inputs.tag_prefix }}
         run: |
           # The prefix is not echoed: a line break in it could start a workflow command.
-          if [[ "${TAG_PREFIX}" =~ [^A-Za-z0-9._/-] ]]; then
-            echo "::error::[Release] Invalid tag_prefix: only A-Z a-z 0-9 . _ / - are allowed"
+          # The ranges of a bracket expression follow the locale, so the check runs under LC_ALL=C.
+          if (LC_ALL=C; [[ "${TAG_PREFIX}" =~ [^A-Za-z0-9._/-] ]]) || [[ "${TAG_PREFIX}" == -* ]]; then
+            echo "::error::[Release] Invalid tag_prefix: only A-Z a-z 0-9 . _ / - are allowed, and it must not start with -"
             exit 1
           fi
 
