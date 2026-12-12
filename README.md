@@ -356,6 +356,7 @@ The tag comes from whichever version source the repo has, checked in this order
 | `package.json` | `tool: npm` / `yarn`, or the file is present |
 | `pyproject.toml` | `tool: uv`, or the file is present |
 | `Cargo.toml` | `tool: cargo`, or the file is present |
+| `gradle.properties` | `tool: ./gradlew` — the `version=` line |
 | `<artifact_path>/version.json` | `tool: uv` with no `pyproject.toml` |
 | `*.toc` | World of Warcraft addons — the `## Version:` field |
 | `VERSION` | Anything else (Go, Bash, C, docker-only repos) |
