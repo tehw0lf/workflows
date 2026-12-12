@@ -39,6 +39,11 @@ on:
         description: "Result of crates.io publishing"
         required: true
         type: string
+      publish_firefox_extension_outcome:
+        description: "What the firefox extension job did: published or already-published"
+        required: false
+        default: ""
+        type: string
       publish_maven_central_result:
         description: "Result of Maven Central publishing"
         required: false
@@ -70,6 +75,8 @@ jobs:
       - name: Generate workflow summary
         id: summary
         env:
+          FIREFOX_EXTENSION_RESULT: ${{ inputs.publish_firefox_extension_result }}
+          FIREFOX_EXTENSION_OUTCOME: ${{ inputs.publish_firefox_extension_outcome }}
           MAVEN_CENTRAL_RESULT: ${{ inputs.publish_maven_central_result }}
           MAVEN_CENTRAL_OUTCOME: ${{ inputs.publish_maven_central_outcome }}
         run: |
@@ -124,8 +131,16 @@ jobs:
           result=$(add_job_row "Python Libraries" "${{ inputs.publish_python_libraries_result }}" "Published" "python")
           [[ -n "$result" ]] && artifacts+=("$result")
 
-          result=$(add_job_row "Firefox Extension" "${{ inputs.publish_firefox_extension_result }}" "Published" "firefox")
-          [[ -n "$result" ]] && artifacts+=("$result")
+          # An already published version succeeds too and is not a new artifact.
+          # An empty or unknown outcome (a caller that does not pass it) keeps
+          # the plain "Published" row.
+          case "$FIREFOX_EXTENSION_OUTCOME" in
+            already-published)
+              add_job_row "Firefox Extension" "$FIREFOX_EXTENSION_RESULT" "Already published" >/dev/null ;;
+            *)
+              result=$(add_job_row "Firefox Extension" "$FIREFOX_EXTENSION_RESULT" "Published" "firefox")
+              [[ -n "$result" ]] && artifacts+=("$result") ;;
+          esac
 
           result=$(add_job_row "GitHub Release" "${{ inputs.release_github_result }}" "Created" "github")
           [[ -n "$result" ]] && artifacts+=("$result")
