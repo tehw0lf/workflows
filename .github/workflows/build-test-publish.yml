@@ -481,6 +481,7 @@ jobs:
       publish_npm_libraries_result: ${{ needs.publish_npm_libraries.result }}
       publish_python_libraries_result: ${{ needs.publish_python_libraries.result }}
       publish_firefox_extension_result: ${{ needs.publish_firefox_extension.result }}
+      publish_firefox_extension_outcome: ${{ needs.publish_firefox_extension.outputs.outcome }}
       release_github_result: ${{ needs.release_github.result }}
       publish_crates_io_result: ${{ needs.publish_crates_io.result }}
       publish_maven_central_result: ${{ needs.publish_maven_central.result }}

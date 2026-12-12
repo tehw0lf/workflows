@@ -2,6 +2,10 @@ name: publish firefox extension
 
 on:
   workflow_call:
+    outputs:
+      outcome:
+        description: "published or already-published -- a successful job alone does not say which"
+        value: ${{ jobs.publish_firefox_extension.outputs.outcome }}
     secrets:
       ADDON_API_KEY:
         required: false
@@ -59,6 +63,8 @@ jobs:
     # timeout and then up to approval_timeout on top, so a large
     # approval_timeout is cancelled by this limit rather than honoured.
     timeout-minutes: 15
+    outputs:
+      outcome: ${{ steps.version_check.outputs.published == 'true' && 'already-published' || 'published' }}
     permissions:
       actions: read
       contents: read
