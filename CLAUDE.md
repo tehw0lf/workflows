@@ -446,11 +446,14 @@ A leading `v` is stripped before tagging, so both `0.1.0` and `v0.1.0` in a
 `VERSION` file produce the tag `v0.1.0`.
 
 The Docker image tag differs in two ways: when no source yields a version it
-falls back to a `v*` git ref, and it never carries `tag_prefix`. If there is no
-version at all, the image is published as `:latest` only (notice, no failure).
-The step still fails, like the tag step, when its source cannot be read: `tool:
-uv` without `pyproject.toml` or `version.json`, or a `package.json` it has to
-read that is missing or invalid.
+falls back to a `v*` git ref, and it never carries `tag_prefix`. The image is
+published as `:latest` only, without a failure, when the step finds no version
+(notice) or when `v<version>` is not a valid Docker tag, e.g. because it
+contains `+` (warning). The version step fails in these cases: `tool: npm` /
+`yarn` without `package.json`, `tool: uv` without `pyproject.toml` or
+`version.json`, a `package.json` or `version.json` it reads from which `jq`
+cannot read `version` (e.g. invalid JSON), and a version that contains a control
+character.
 
 The pipeline tags `<tag_prefix>vX.Y.Z` (`tag_prefix` is empty by default) and creates a release with the same tag. If the tag already exists, the tag step warns and skips it; if the release already exists, the release step skips it. Bump the version in the manifest to create a new release.
 

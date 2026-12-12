@@ -207,7 +207,7 @@ Publishes Docker images to container registries.
 - ✅ Flexible registry support (GHCR, Docker Hub, private registries)
 - ✅ Input validation for security
 - ✅ Matrix builds for multiple images with fail-fast: false
-- ✅ Tags the image `v<version>` besides `latest`, read from the same sources as the git tag (see [§9](#9-github-releases-release-githubyml)); a `v*` git ref is the last resort, and without any version only `latest` is published (a source that cannot be read, such as `tool: uv` without `pyproject.toml` or `version.json`, fails the job)
+- ✅ Tags the image `v<version>` besides `latest`, read from the same sources as the git tag (see [§9](#9-github-releases-release-githubyml)); a `v*` git ref is the last resort. Only `latest` is published when no version is found or `v<version>` is not a valid Docker tag (e.g. it contains `+`). The job fails for `tool: npm` / `yarn` without `package.json`, `tool: uv` without `pyproject.toml` or `version.json`, a `package.json` or `version.json` from which `jq` cannot read `version`, and a version that contains a control character
 - ✅ Timeout protection (30 minutes)
 
 ### 4. NPM Libraries (`publish-npm-libraries.yml`)

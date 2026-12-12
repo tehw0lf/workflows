@@ -184,8 +184,15 @@ jobs:
               echo "::error::[Docker] The version read from the manifest contains a control character (e.g. a line break); refusing to use it"
               exit 1
             fi
-            echo "DOCKER_VERSION_TAG=v${VERSION#v}" >> $GITHUB_ENV
-            echo "::notice::[Docker] Version tag: v${VERSION#v}"
+            # A Docker tag allows fewer characters than a version or a git ref
+            # (no "+", for example). The ranges of a bracket expression follow
+            # the locale, so the check runs under LC_ALL=C.
+            if (LC_ALL=C; [[ "v${VERSION#v}" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]); then
+              echo "DOCKER_VERSION_TAG=v${VERSION#v}" >> $GITHUB_ENV
+              echo "::notice::[Docker] Version tag: v${VERSION#v}"
+            else
+              echo "::warning::[Docker] 'v${VERSION#v}' is not a valid Docker tag, publishing latest only"
+            fi
           else
             echo "::notice::[Docker] No version found, publishing latest only"
           fi
@@ -208,9 +215,13 @@ jobs:
 
       - name: check if version tag already exists
         if: ${{ env.DOCKER_VERSION_TAG != '' && (inputs.artifact_path == '' || steps.check_artifact_exists.outputs.exists == 'true') }}
+        env:
+          REGISTRY: ${{ inputs.registry }}
+          DOCKER_NAMESPACE: ${{ inputs.docker_namespace }}
+          IMAGE_NAME: ${{ matrix.docker.name }}
         run: |
-          if docker manifest inspect "${{ inputs.registry }}/${{ inputs.docker_namespace }}/${{ matrix.docker.name }}:${{ env.DOCKER_VERSION_TAG }}" > /dev/null 2>&1; then
-            echo "::warning::[Docker] Tag ${{ env.DOCKER_VERSION_TAG }} already exists in registry, publishing latest only"
+          if docker manifest inspect "${REGISTRY}/${DOCKER_NAMESPACE}/${IMAGE_NAME}:${DOCKER_VERSION_TAG}" > /dev/null 2>&1; then
+            echo "::warning::[Docker] Tag ${DOCKER_VERSION_TAG} already exists in registry, publishing latest only"
             echo "DOCKER_VERSION_TAG=" >> $GITHUB_ENV
           fi
 
