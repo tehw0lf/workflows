@@ -427,13 +427,14 @@ not run":
 Setting `libraries` without `library_path` publishes nothing at all.
 
 #### GitHub Release Versioning
-Releases use automatic version extraction from the project manifest — no `release_tag` input needed:
+The tag (`set-git-tag.yml`) and the release (`release-github.yml`) read the version from the same sources, in the same order — no `release_tag` input needed:
 - **npm/yarn**: reads `version` from `package.json` via `jq`
 - **uv**: reads `version` from `pyproject.toml` (falls back to `version.json` in artifact path)
 - **cargo**: reads `version` from `Cargo.toml` via `grep`
-- **./gradlew**: reads `version=` from `gradle.properties` (no JDK in the tag job; a computed version falls through to `VERSION`)
+- **./gradlew**: reads `version=` from `gradle.properties` (no JDK in these jobs; a computed version falls through to the `*.toc` and `VERSION` fallbacks)
 - **other tools**: falls back to whichever manifest is present (`pyproject.toml`, `package.json`, `Cargo.toml`)
-- **no manifest version**: reads a plain `VERSION` file in the repo root
+- **no manifest version**: reads the `## Version:` field of a `*.toc` file (World of Warcraft addons, searched recursively)
+- **still no version**: reads a plain `VERSION` file in the repo root
 
 The `VERSION` file covers ecosystems whose manifest has no version field — Go
 (`go.mod`'s `go 1.27.0` is the *language* version and must not be used as a

@@ -93,6 +93,12 @@ jobs:
             fi
           elif [[ "${TOOL}" == "cargo" ]]; then
             VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          elif [[ "${TOOL}" == "./gradlew" && -f gradle.properties ]]; then
+            # Gradle projects conventionally keep the version in
+            # gradle.properties. Read as text: this job has no JDK, and a
+            # version computed in a build script falls through to the
+            # VERSION-file fallback below.
+            VERSION=$(grep -m1 '^version[[:space:]]*=' gradle.properties | cut -d= -f2- | tr -d '[:space:]')
           elif [[ -f pyproject.toml ]]; then
             # Tool does not identify the ecosystem (e.g. "bash"), so fall back to
             # whichever manifest is present.
@@ -146,8 +152,8 @@ jobs:
 
           if [[ -z "${VERSION}" || "${VERSION}" == "null" ]]; then
             echo "::error::[Release] Could not determine version for tool '${TOOL}' (got: '${VERSION}')"
-            echo "::error::[Release] Supported tools: npm, yarn, uv, cargo"
-            echo "::error::[Release] Supported manifests: pyproject.toml, package.json, Cargo.toml, *.toc, VERSION"
+            echo "::error::[Release] Supported tools: npm, yarn, uv, cargo, ./gradlew"
+            echo "::error::[Release] Supported manifests: pyproject.toml, package.json, Cargo.toml, gradle.properties, *.toc, VERSION"
             exit 1
           fi
           if [[ "${VERSION}" == *[[:cntrl:]]* ]]; then
