@@ -44,7 +44,7 @@ on:
         required: false
         type: string
       tool:
-        description: "build tool - uv, npm, yarn, cargo, etc."
+        description: "build tool - uv, npm, yarn, cargo, ./gradlew, etc."
         default: "none"
         required: false
         type: string
@@ -98,23 +98,85 @@ jobs:
 
       - name: extract version for docker tag
         if: ${{ inputs.artifact_path == '' || steps.check_artifact_exists.outputs.exists == 'true' }}
+        env:
+          TOOL: ${{ inputs.tool }}
+          ARTIFACT_PATH: ${{ inputs.artifact_path }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          if [[ "${{ inputs.tool }}" == "npm" || "${{ inputs.tool }}" == "yarn" ]]; then
+          if [[ "${TOOL}" == "npm" || "${TOOL}" == "yarn" ]]; then
             VERSION=$(jq -r .version package.json)
-          elif [[ "${{ inputs.tool }}" == "uv" ]]; then
-            VERSION=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
-          elif [[ "${{ inputs.tool }}" == "cargo" ]]; then
+          elif [[ "${TOOL}" == "uv" ]]; then
+            if [[ -f pyproject.toml ]]; then
+              VERSION=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
+            elif [[ -f "${ARTIFACT_PATH}/version.json" ]]; then
+              VERSION=$(jq -r .version "${ARTIFACT_PATH}/version.json")
+            else
+              echo "::error::[Docker] Cannot find pyproject.toml or version.json for uv project"
+              exit 1
+            fi
+          elif [[ "${TOOL}" == "cargo" ]]; then
             VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
-          elif [[ "${{ github.ref_name }}" =~ ^v[0-9]+\.[0-9]+\.[0-9] ]]; then
-            VERSION="${{ github.ref_name }}"
+          elif [[ "${TOOL}" == "./gradlew" && -f gradle.properties ]]; then
+            # Gradle projects conventionally keep the version in
+            # gradle.properties. Read as text: this job has no JDK, and a
+            # version computed in a build script falls through to the *.toc and
+            # VERSION-file fallbacks below.
+            VERSION=$(grep -m1 '^version[[:space:]]*=' gradle.properties | cut -d= -f2- | tr -d '[:space:]')
+          elif [[ -f pyproject.toml ]]; then
+            # Tool does not identify the ecosystem (e.g. "bash"), so fall back to
+            # whichever manifest is present.
+            VERSION=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
+          elif [[ -f package.json ]]; then
+            VERSION=$(jq -r .version package.json)
+          elif [[ -f Cargo.toml ]]; then
+            VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
           fi
 
-          # Ecosystems without a version field in their manifest (Go, Bash, C,
+          # World of Warcraft addons carry the version in their .toc manifest,
+          # which is the only place the game reads it from. Matched case
+          # insensitively because the field is conventionally "## Version:" but
+          # the client accepts any case.
+          #
+          # Searched recursively, because multi-client addons keep one .toc per
+          # game version in its own subdirectory (WoWQuote2 has TBC/, Vanilla/
+          # and WOTLK/) and a root-only search finds nothing there. Build and
+          # dependency directories are pruned so a stale packaged .toc cannot win.
+          #
+          # Ordered by depth first, then by path: a .toc at the repo root is the
+          # authoritative manifest when one exists, and plain lexical sort does not
+          # give that - "./TBC/AddOn.toc" sorts before "./ZAddOn.toc". Path breaks
+          # ties within a depth so the pick is deterministic rather than whatever
+          # the filesystem yields. If two disagree that is a bug in the repo, so it
+          # is reported rather than silently resolved.
+          if [[ -z "${VERSION}" || "${VERSION}" == "null" ]]; then
+            mapfile -t TOCS < <(find . \
+                \( -name .git -o -name node_modules -o -name dist -o -name Release -o -name .lua \) -prune -o \
+                -name '*.toc' -print 2>/dev/null \
+              | awk -F/ '{print NF-1 "\t" $0}' | sort -k1,1n -k2,2 | cut -f2-)
+            if [[ ${#TOCS[@]} -gt 0 ]]; then
+              VERSION=$(grep -ihm1 '^## *Version:' "${TOCS[0]}" | cut -d: -f2 | tr -d '[:space:]')
+              for T in "${TOCS[@]:1}"; do
+                OTHER=$(grep -ihm1 '^## *Version:' "${T}" | cut -d: -f2 | tr -d '[:space:]')
+                if [[ -n "${OTHER}" && "${OTHER}" != "${VERSION}" ]]; then
+                  echo "::warning::[Version] ${T} declares ${OTHER} but ${TOCS[0]} declares ${VERSION}; using ${VERSION}"
+                fi
+              done
+            fi
+          fi
+
+          # Last resort: ecosystems with no manifest at all (Go, Bash, C,
           # docker-only repos) keep the version in a plain VERSION file. Also
           # covers a manifest that exists but carries no version, e.g. a
-          # pyproject.toml used only for tool configuration.
+          # pyproject.toml used only for tool configuration. Checked after the
+          # .toc so a repo carrying both releases the version the game reads.
           if [[ ( -z "${VERSION}" || "${VERSION}" == "null" ) && -f VERSION ]]; then
             VERSION=$(tr -d '[:space:]' < VERSION)
+          fi
+
+          # Docker only: a tag-triggered push without any version source above
+          # still gets its image tag from the git ref.
+          if [[ ( -z "${VERSION}" || "${VERSION}" == "null" ) && "${REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9] ]]; then
+            VERSION="${REF_NAME}"
           fi
 
           if [[ -n "${VERSION}" && "${VERSION}" != "null" ]]; then
