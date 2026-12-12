@@ -173,8 +173,8 @@ jobs:
             VERSION=$(tr -d '[:space:]' < VERSION)
           fi
 
-          # Docker only: a tag-triggered push without any version source above
-          # still gets its image tag from the git ref.
+          # Docker only: without any version source above, a git ref name that
+          # starts with vX.Y.Z (a tag-triggered push) becomes the image tag.
           if [[ ( -z "${VERSION}" || "${VERSION}" == "null" ) && "${REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9] ]]; then
             VERSION="${REF_NAME}"
           fi
