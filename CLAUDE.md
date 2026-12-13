@@ -429,7 +429,7 @@ Setting `libraries` without `library_path` publishes nothing at all.
 #### GitHub Release Versioning
 The tag (`set-git-tag.yml`), the release (`release-github.yml`) and the Docker image tag (`publish-docker-image.yml`) read the version from the same sources, in the same order — no `release_tag` input needed:
 - **npm/yarn**: reads `version` from `package.json` via `jq`
-- **uv**: reads `version` from `pyproject.toml` (falls back to `version.json` in artifact path)
+- **uv**: reads `version` from `pyproject.toml`
 - **cargo**: reads `version` from `Cargo.toml` via `grep`
 - **./gradlew**: reads `version=` from `gradle.properties` (no JDK in these jobs; a computed version falls through to the `*.toc` and `VERSION` fallbacks)
 - **other tools**: falls back to whichever manifest is present (`pyproject.toml`, `package.json`, `Cargo.toml`)
@@ -452,9 +452,8 @@ without a failure, when no version is found (notice), when `v<version>` is not a
 valid Docker tag, e.g. because it contains `+` (warning), or when the version tag
 already exists in the registry, which is not overwritten (warning). The version
 step fails in these cases: `tool: npm` /
-`yarn` without `package.json`, `tool: uv` without `pyproject.toml` or
-`version.json`, a `package.json` or `version.json` it reads from which `jq`
-cannot read `version` (e.g. invalid JSON), and a version that contains a control
+`yarn` without `package.json`, a `package.json` it reads from which `jq` cannot
+read `version` (e.g. invalid JSON), and a version that contains a control
 character.
 
 The pipeline tags `<tag_prefix>vX.Y.Z` (`tag_prefix` is empty by default) and creates a release with the same tag. If the tag already exists, the tag step warns and skips it; if the release already exists, the release step skips it. Bump the version in the manifest to create a new release.
