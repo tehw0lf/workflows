@@ -70,7 +70,6 @@ jobs:
         id: extract_version
         env:
           TOOL: ${{ inputs.tool }}
-          ARTIFACT_PATH: ${{ inputs.artifact_path }}
           TAG_PREFIX: ${{ inputs.tag_prefix }}
         run: |
           # The prefix is not echoed: a line break in it could start a workflow command.
@@ -85,11 +84,6 @@ jobs:
           elif [[ "${TOOL}" == "uv" ]]; then
             if [[ -f pyproject.toml ]]; then
               VERSION=$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)
-            elif [[ -f "${ARTIFACT_PATH}/version.json" ]]; then
-              VERSION=$(jq -r .version "${ARTIFACT_PATH}/version.json")
-            else
-              echo "::error::[Release] Cannot find pyproject.toml or version.json for uv project"
-              exit 1
             fi
           elif [[ "${TOOL}" == "cargo" ]]; then
             VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
