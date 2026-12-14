@@ -350,7 +350,8 @@ Creates GitHub releases with artifacts.
 - ✅ Timeout protection (10 minutes)
 
 The tag comes from whichever version source the repo has, checked in this order
-(the same logic drives `set-git-tag.yml` and `publish-docker-image.yml`):
+(the same logic drives `set-git-tag.yml` and `publish-docker-image.yml`; a CI
+check keeps the three copies identical):
 
 | Source | Used when |
 |---|---|

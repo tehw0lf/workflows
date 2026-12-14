@@ -1,0 +1,29 @@
+name: Check version sources
+
+# Repository-only check, deliberately not part of lint.yml: that workflow is
+# also called by every caller's pipeline.
+on:
+  pull_request:
+    paths:
+      - ".github/**"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/**"
+
+jobs:
+  check-version-sources:
+    name: Compare the version-source blocks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare the version-source blocks
+        run: bash .github/scripts/check-version-sources.sh
