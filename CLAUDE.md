@@ -436,6 +436,11 @@ The tag (`set-git-tag.yml`), the release (`release-github.yml`) and the Docker i
 - **no manifest version**: reads the `## Version:` field of a `*.toc` file (World of Warcraft addons, searched recursively)
 - **still no version**: reads a plain `VERSION` file in the repo root
 
+The block that reads these sources is kept identical in the three workflows,
+between the `# >>> version-sources` and `# <<< version-sources` comments:
+`check-version-sources.yml` (`.github/scripts/check-version-sources.sh`) fails on
+a difference, so a change to the block goes into all three copies.
+
 The `VERSION` file covers ecosystems whose manifest has no version field — Go
 (`go.mod`'s `go 1.27.0` is the *language* version and must not be used as a
 release version), plus Bash, C and docker-only repos. It is the same convention

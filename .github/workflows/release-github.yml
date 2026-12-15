@@ -79,6 +79,7 @@ jobs:
             exit 1
           fi
 
+          # >>> version-sources: keep identical in set-git-tag.yml, release-github.yml and publish-docker-image.yml (checked by check-version-sources.yml)
           if [[ "${TOOL}" == "npm" || "${TOOL}" == "yarn" ]]; then
             VERSION=$(jq -r .version package.json)
           elif [[ "${TOOL}" == "uv" ]]; then
@@ -143,6 +144,7 @@ jobs:
           if [[ ( -z "${VERSION}" || "${VERSION}" == "null" ) && -f VERSION ]]; then
             VERSION=$(tr -d '[:space:]' < VERSION)
           fi
+          # <<< version-sources
 
           if [[ -z "${VERSION}" || "${VERSION}" == "null" ]]; then
             echo "::error::[Release] Could not determine version for tool '${TOOL}' (got: '${VERSION}')"
