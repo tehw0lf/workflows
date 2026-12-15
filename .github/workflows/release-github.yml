@@ -73,7 +73,7 @@ jobs:
           TAG_PREFIX: ${{ inputs.tag_prefix }}
           LOG_PREFIX: "[Release]"
         run: |
-          # >>> tag-prefix: keep identical in set-git-tag.yml and release-github.yml (checked by check-version-sources.yml)
+          # >>> tag-prefix: keep identical in set-git-tag.yml and release-github.yml (checked by lint.yml)
           # The prefix is not echoed: a line break in it could start a workflow command.
           # The ranges of a bracket expression follow the locale, so the check runs under LC_ALL=C.
           if (LC_ALL=C; [[ "${TAG_PREFIX}" =~ [^A-Za-z0-9._/-] ]]) || [[ "${TAG_PREFIX}" == -* ]]; then
@@ -82,7 +82,7 @@ jobs:
           fi
           # <<< tag-prefix
 
-          # >>> version-sources: keep identical in set-git-tag.yml, release-github.yml and publish-docker-image.yml (checked by check-version-sources.yml)
+          # >>> version-sources: keep identical in set-git-tag.yml, release-github.yml and publish-docker-image.yml (checked by lint.yml)
           if [[ "${TOOL}" == "npm" || "${TOOL}" == "yarn" ]]; then
             VERSION=$(jq -r .version package.json)
           elif [[ "${TOOL}" == "uv" ]]; then
@@ -155,7 +155,7 @@ jobs:
             echo "::error::[Release] Supported manifests: pyproject.toml, package.json, Cargo.toml, gradle.properties, *.toc, VERSION"
             exit 1
           fi
-          # >>> tag-name: keep identical in set-git-tag.yml and release-github.yml (checked by check-version-sources.yml)
+          # >>> tag-name: keep identical in set-git-tag.yml and release-github.yml (checked by lint.yml)
           if [[ "${VERSION}" == *[[:cntrl:]]* ]]; then
             echo "::error::${LOG_PREFIX} The version read from the manifest contains a control character (e.g. a line break); refusing to use it"
             exit 1
