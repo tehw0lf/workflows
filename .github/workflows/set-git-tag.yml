@@ -48,13 +48,16 @@ jobs:
         env:
           TOOL: ${{ inputs.tool }}
           TAG_PREFIX: ${{ inputs.tag_prefix }}
+          LOG_PREFIX: "[Tag]"
         run: |
+          # >>> tag-prefix: keep identical in set-git-tag.yml and release-github.yml (checked by check-version-sources.yml)
           # The prefix is not echoed: a line break in it could start a workflow command.
           # The ranges of a bracket expression follow the locale, so the check runs under LC_ALL=C.
           if (LC_ALL=C; [[ "${TAG_PREFIX}" =~ [^A-Za-z0-9._/-] ]]) || [[ "${TAG_PREFIX}" == -* ]]; then
-            echo "::error::[Tag] Invalid tag_prefix: only A-Z a-z 0-9 . _ / - are allowed, and it must not start with -"
+            echo "::error::${LOG_PREFIX} Invalid tag_prefix: only A-Z a-z 0-9 . _ / - are allowed, and it must not start with -"
             exit 1
           fi
+          # <<< tag-prefix
 
           # >>> version-sources: keep identical in set-git-tag.yml, release-github.yml and publish-docker-image.yml (checked by check-version-sources.yml)
           if [[ "${TOOL}" == "npm" || "${TOOL}" == "yarn" ]]; then
@@ -127,17 +130,19 @@ jobs:
             echo "::notice::[Tag] No version found for tool '${TOOL}' (no manifest version, no VERSION file, no .toc), skipping tag"
             exit 0
           fi
+          # >>> tag-name: keep identical in set-git-tag.yml and release-github.yml (checked by check-version-sources.yml)
           if [[ "${VERSION}" == *[[:cntrl:]]* ]]; then
-            echo "::error::[Tag] The version read from the manifest contains a control character (e.g. a line break); refusing to use it"
+            echo "::error::${LOG_PREFIX} The version read from the manifest contains a control character (e.g. a line break); refusing to use it"
             exit 1
           fi
           RELEASE_TAG="${TAG_PREFIX}v${VERSION#v}"
           if ! git check-ref-format "refs/tags/${RELEASE_TAG}"; then
-            echo "::error::[Tag] '${RELEASE_TAG}' is not a valid git tag name; check tag_prefix and the version"
+            echo "::error::${LOG_PREFIX} '${RELEASE_TAG}' is not a valid git tag name; check tag_prefix and the version"
             exit 1
           fi
           echo "release_tag=${RELEASE_TAG}" >> $GITHUB_OUTPUT
-          echo "::notice::[Tag] Extracted tag: ${RELEASE_TAG}"
+          echo "::notice::${LOG_PREFIX} Extracted tag: ${RELEASE_TAG}"
+          # <<< tag-name
 
       - name: set git tag if not yet set
         if: ${{ steps.extract_version.outputs.release_tag != '' }}

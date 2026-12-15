@@ -351,7 +351,9 @@ Creates GitHub releases with artifacts.
 
 The tag comes from whichever version source the repo has, checked in this order
 (the same logic drives `set-git-tag.yml` and `publish-docker-image.yml`; a CI
-check keeps the three copies identical):
+check keeps the three copies identical, and the same check keeps the tag-name
+lines of `set-git-tag.yml` and `release-github.yml` identical, so the pushed tag
+and the release tag agree):
 
 | Source | Used when |
 |---|---|

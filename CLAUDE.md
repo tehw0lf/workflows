@@ -441,6 +441,11 @@ between the `# >>> version-sources` and `# <<< version-sources` comments:
 `check-version-sources.yml` (`.github/scripts/check-version-sources.sh`) fails on
 a difference, so a change to the block goes into all three copies.
 
+The `tag_prefix` validation and the lines that build the tag name are kept
+identical in `set-git-tag.yml` and `release-github.yml`, between the `tag-prefix`
+and `tag-name` markers (the log prefix is in the step's `LOG_PREFIX`); the same
+workflow checks them.
+
 The `VERSION` file covers ecosystems whose manifest has no version field — Go
 (`go.mod`'s `go 1.27.0` is the *language* version and must not be used as a
 release version), plus Bash, C and docker-only repos. It is the same convention
