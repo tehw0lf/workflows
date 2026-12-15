@@ -232,6 +232,7 @@ The repository uses [actionlint](https://github.com/rhysd/actionlint) for static
 - **Safety mechanism**: All jobs depend on successful lint validation - invalid workflows cannot execute
 - **Automated CI**: Also runs independently on every push/PR affecting workflow files
 - **Local validation**: Run `actionlint .github/workflows/*.yml` before committing
+- **Version-source blocks**: In this repository `lint.yml` also compares the marked blocks (see GitHub Release Versioning); this step is skipped in callers
 - **Reusable workflow support**: actionlint validates inputs/outputs/secrets in reusable workflows
 - **Installation**: `bash <(curl https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)`
 
@@ -438,8 +439,9 @@ The tag (`set-git-tag.yml`), the release (`release-github.yml`) and the Docker i
 
 The block that reads these sources is kept identical in the three workflows,
 between the `# >>> version-sources` and `# <<< version-sources` comments:
-`check-version-sources.yml` (`.github/scripts/check-version-sources.sh`) fails on
-a difference, so a change to the block goes into all three copies.
+`lint.yml` runs `.github/scripts/check-version-sources.sh` (in this repository only,
+not in callers' pipelines) and fails on a difference, so a change to the block
+goes into all three copies.
 
 The `tag_prefix` validation and the lines that build the tag name are kept
 identical in `set-git-tag.yml` and `release-github.yml`, between the `tag-prefix`

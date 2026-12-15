@@ -12,6 +12,7 @@ on:
     paths:
       - ".github/workflows/**"
       - ".github/actionlint.yaml"
+      - ".github/scripts/**"
 
 jobs:
   actionlint:
@@ -42,6 +43,11 @@ jobs:
           ref: ${{ steps.context.outputs.workflows_ref }}
           path: workflows-repo
           persist-credentials: false
+
+      - name: Compare the marked blocks
+        if: steps.context.outputs.is_workflow_repo == 'true'
+        working-directory: workflows-repo
+        run: bash .github/scripts/check-version-sources.sh
 
       - name: Generate workflow hash for cache key
         id: workflow-hash

@@ -102,7 +102,7 @@ jobs:
           TOOL: ${{ inputs.tool }}
           REF_NAME: ${{ github.ref_name }}
         run: |
-          # >>> version-sources: keep identical in set-git-tag.yml, release-github.yml and publish-docker-image.yml (checked by check-version-sources.yml)
+          # >>> version-sources: keep identical in set-git-tag.yml, release-github.yml and publish-docker-image.yml (checked by lint.yml)
           if [[ "${TOOL}" == "npm" || "${TOOL}" == "yarn" ]]; then
             VERSION=$(jq -r .version package.json)
           elif [[ "${TOOL}" == "uv" ]]; then
