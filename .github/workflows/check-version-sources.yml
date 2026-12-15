@@ -14,7 +14,7 @@ on:
 
 jobs:
   check-version-sources:
-    name: Compare the version-source blocks
+    name: Compare the marked blocks
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -25,5 +25,5 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Compare the version-source blocks
+      - name: Compare the marked blocks
         run: bash .github/scripts/check-version-sources.sh
