@@ -90,7 +90,7 @@ jobs:
       - name: install trivy
         if: ${{ inputs.docker_meta != '' && steps.cache-trivy.outputs.cache-hit != 'true' }}
         env:
-          TRIVY_VERSION: "0.74.0"
+          TRIVY_VERSION: "0.77.0"
         run: |
           set -euo pipefail
           tmp="$(mktemp -d)"

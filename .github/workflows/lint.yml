@@ -49,6 +49,11 @@ jobs:
         working-directory: workflows-repo
         run: bash .github/scripts/check-version-sources.sh
 
+      - name: Compare the Trivy pins
+        if: steps.context.outputs.is_workflow_repo == 'true'
+        working-directory: workflows-repo
+        run: bash .github/scripts/check-trivy-pins.sh
+
       - name: Generate workflow hash for cache key
         id: workflow-hash
         run: |

@@ -522,9 +522,13 @@ Renovate off the `uses:` lines that Dependabot owns. **Do not add
 `github-actions` to `enabledManagers`** unless Dependabot is removed first.
 
 Renovate's custom managers track:
-- **Trivy** — the `install.sh` version, the matching `actions/cache` key, and
-  the `version:` input of `aquasecurity/trivy-action`. All three are grouped
-  into one PR so every scan job keeps running the same engine version.
+- **Trivy** — the `TRIVY_VERSION` of the downloaded binary (without `v`), the
+  matching `actions/cache` key, and the `version:` input of
+  `aquasecurity/trivy-action`. All three are grouped into one PR so every scan
+  job keeps running the same engine version. `lint.yml` runs
+  `.github/scripts/check-trivy-pins.sh` (in this repository only) and fails when
+  the pins differ or one of them cannot be read; a new way of pinning Trivy
+  needs a change to that script and to `renovate.json`.
 - **semgrep / bandit** — `pip install <tool>==<version>`, grouped together.
   Extras such as `bandit[toml]` are preserved on update.
 - **Node.js** — `node-version:` / `node_version:` inputs and the
