@@ -4,7 +4,7 @@
 #
 # Three kinds of pin exist:
 #   TRIVY_VERSION: "X.Y.Z"               the downloaded binary
-#   key: ...-trivy-vX.Y.Z                its cache key
+#   key: ...-trivy-bin-vX.Y.Z            its cache key
 #   uses: aquasecurity/trivy-action@...  the version: "vX.Y.Z" input of the step
 #
 #   check-trivy-pins.sh [<file>...]      default: .github/workflows/*.yml|*.yaml
@@ -42,7 +42,11 @@ pins=$(awk '
   }
   /uses:[[:space:]]*aquasecurity\/(trivy-action|setup-trivy)@/ { close_action(); action = FNR; next }
   /TRIVY_VERSION:/ { report(FNR, $0); next }
-  /^[[:space:]]*key:.*-trivy-/ { sub(/.*-trivy-/, ""); report(FNR, $0) }
+  /^[[:space:]]*key:.*-trivy-/ {
+    # renovate.json only tracks keys of the form -trivy-bin-v<version>
+    if (sub(/.*-trivy-bin-v/, "")) report(FNR, $0)
+    else report(FNR, "")
+  }
   END { if (action) print file, action, "?" }
 ' "${files[@]}")
 

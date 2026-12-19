@@ -151,9 +151,9 @@ jobs:
           path: |
             /usr/local/bin/trivy
             ~/.cache/trivy
-          key: ${{ runner.os }}-trivy-v0.77.0
+          key: ${{ runner.os }}-trivy-bin-v0.77.0
           restore-keys: |
-            ${{ runner.os }}-trivy-
+            ${{ runner.os }}-trivy-bin-
 
       # Download the release tarball directly from get.trivy.dev instead of
       # piping contrib/install.sh. That script resolves the tag first via an

@@ -27,7 +27,7 @@
         "/^\\.github/workflows/.+\\.ya?ml$/"
       ],
       "matchStrings": [
-        "key: \\$\\{\\{ runner\\.os \\}\\}-trivy-(?<currentValue>v\\d+\\.\\d+\\.\\d+)"
+        "key: \\$\\{\\{ runner\\.os \\}\\}-trivy-bin-(?<currentValue>v\\d+\\.\\d+\\.\\d+)"
       ],
       "depNameTemplate": "aquasecurity/trivy",
       "datasourceTemplate": "github-releases"
