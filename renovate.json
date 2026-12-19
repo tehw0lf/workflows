@@ -22,16 +22,28 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Trivy binary installed via install.sh, plus the matching cache key",
+      "description": "Trivy cache keys",
       "managerFilePatterns": [
         "/^\\.github/workflows/.+\\.ya?ml$/"
       ],
       "matchStrings": [
-        "install\\.sh \\| sh -s -- -b /usr/local/bin (?<currentValue>v\\d+\\.\\d+\\.\\d+)",
-        "key: \\$\\{\\{ runner\\.os \\}\\}-trivy-(?<currentValue>v\\d+\\.\\d+\\.\\d+)"
+        "key: \\$\\{\\{ runner\\.os \\}\\}-trivy-bin-(?<currentValue>v\\d+\\.\\d+\\.\\d+)"
       ],
       "depNameTemplate": "aquasecurity/trivy",
       "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "description": "Trivy binary downloaded as a release tarball; the pin has no leading v",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "TRIVY_VERSION: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "depNameTemplate": "aquasecurity/trivy",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$"
     },
     {
       "customType": "regex",
