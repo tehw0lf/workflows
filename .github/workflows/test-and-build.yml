@@ -208,9 +208,13 @@ jobs:
         with:
           python-version-file: "${{ inputs.root_dir }}/pyproject.toml"
 
+      # Pinned to the commit of the upstream `v1` tag, never to one of the
+      # `stable` branch: upstream rewrites that branch, and Dependabot cannot
+      # update a commit that no branch or tag contains. The Rust version comes
+      # from the `toolchain` input, not from the pin.
       - name: install rust toolchain
         if: ${{ inputs.tool == 'cargo' }}
-        uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable branch @ 2026-08-05
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: ${{ inputs.rust_version }}
           components: ${{ inputs.enable_rustfmt == true && 'rustfmt' || '' }}${{ inputs.enable_clippy == true && inputs.enable_rustfmt == true && ',clippy' || inputs.enable_clippy == true && 'clippy' || '' }}
