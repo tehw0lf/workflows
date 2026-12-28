@@ -43,7 +43,7 @@ The main orchestrator that:
 
 ### Test and Build (`test-and-build.yml`)
 Core workflow that:
-- Sets up language-specific environments (Node.js v24.21.0, Python via pyproject.toml, Java via the `java_version` input, default 25; Go from `go.mod` or `go_version`)
+- Sets up language-specific environments (Node.js from the `node-version` pin in the workflow, Python via pyproject.toml, Java via the `java_version` input, default 25; Go from `go.mod` or `go_version`)
 - Implements comprehensive caching for dependencies across all tools (tool-specific cache keys)
 - Supports Nx monorepos with SHA optimization
 - Handles Playwright E2E testing automatically (supports .ts, .js, and .mjs config variants)
@@ -487,7 +487,7 @@ Publishing only occurs on:
 
 ### Multi-language Support
 The workflows dynamically adapt based on `tool` parameter:
-- **npm/yarn**: Node.js v24.21.0, package-lock.json/yarn.lock caching
+- **npm/yarn**: Node.js as pinned by `node-version` in `test-and-build.yml`, package-lock.json/yarn.lock caching
 - **uv**: Python setup from pyproject.toml, uv.lock caching
 - **./gradlew**: JDK 25 Temurin by default (`java_version`), Gradle caching — JDK 25 needs Gradle 9.1+
 - **mvn**: JDK 25 Temurin by default (`java_version`), Maven repository caching
