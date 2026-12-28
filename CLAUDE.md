@@ -500,7 +500,7 @@ Publishing only occurs on:
 - `push` events (typically main branch)
 - When required secrets are available
 - When relevant input parameters are provided
-- When build artifacts exist from prior jobs
+- When the `build` artifact exists, for the workflows that need it (see "Artifact Management")
 
 ### Multi-language Support
 The workflows dynamically adapt based on `tool` parameter:
@@ -513,12 +513,21 @@ The workflows dynamically adapt based on `tool` parameter:
 - **bash**: Shell script execution with basic environment setup
 
 ### Artifact Management
-Consistent pattern across all publishing workflows:
-1. Check if build artifact exists using `softwareforgood/check-artifact-v4-existence`
-2. Download artifact if available using `actions/download-artifact`
-3. Conditional execution of publishing steps based on artifact existence
+`test-and-build.yml` uploads the build artifact, named `build`, only when
+`artifact_path` is set. The publishing workflows do not handle it the same way:
+some check for it with `softwareforgood/check-artifact-v4-existence`, some of
+those download it with `actions/download-artifact`, and a missing artifact skips
+steps in one and fails the job in another.
 
-This ensures publishing workflows only run when there are actual build outputs to publish.
+| Workflow | Checks | Downloads | `artifact_path` set, artifact missing | `artifact_path` empty |
+|---|---|---|---|---|
+| `publish-docker-image.yml` | yes | yes | the build and push steps are skipped, the job does not fail | builds the image without an artifact |
+| `publish-npm-libraries.yml` | yes | yes, below `root_dir` | both publish steps are skipped, the job does not fail | no `build` artifact is uploaded, so both publish steps are skipped |
+| `release-github.yml` | yes | yes | the release steps are skipped, the job does not fail | the orchestrator does not call it |
+| `publish-crates-io.yml` | yes | yes | the job fails | publishes from the checkout |
+| `publish-python-libraries.yml` | yes | no | the job fails | the check does not fail the job; nothing is uploaded either way (the upload is parked) |
+| `publish-firefox-extension.yml` | no | no | not affected: zips the checkout into `xpi_path` | not affected |
+| `publish-maven-central.yml` | no | no | not affected: Gradle builds and publishes from the checkout | not affected |
 
 ### Automated Maintenance
 Dependency updates are split between two bots with **no overlap**, so the same
