@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository Overview
 
-This is a collection of reusable GitHub Actions workflows designed to provide comprehensive CI/CD automation for multiple languages and platforms. The workflows support Node.js, Python, Java, Gradle, Maven, and Bash projects with automated testing, building, and publishing to various registries (Docker, npm, PyPI, Firefox and Thunderbird add-ons).
+This is a collection of reusable GitHub Actions workflows designed to provide comprehensive CI/CD automation for multiple languages and platforms. The workflows support Node.js, Python, Rust, Go, Java, Gradle, Maven, Lua, and Bash projects with automated testing, building, and publishing to various registries (Docker, npm, PyPI, crates.io, Maven Central, Firefox and Thunderbird add-ons).
 
 ## Architecture
 
@@ -23,9 +23,11 @@ build-test-publish.yml (orchestrator)
 ├── security-scan-source.yml (pre-build security scanning)
 ├── test-and-build.yml (always runs)
 ├── security-scan-artifacts.yml (post-build filesystem/artifact scanning)
+├── set-git-tag.yml (runs on push only)
 ├── publish-docker-image.yml (conditional)
 ├── publish-npm-libraries.yml (conditional)
 ├── publish-python-libraries.yml (conditional)
+├── publish-crates-io.yml (conditional)
 ├── publish-maven-central.yml (conditional)
 ├── publish-firefox-extension.yml (conditional)
 ├── release-github.yml (conditional)
@@ -43,7 +45,7 @@ The main orchestrator that:
 
 ### Test and Build (`test-and-build.yml`)
 Core workflow that:
-- Sets up language-specific environments (Node.js from the `node-version` pin in the workflow, Python via pyproject.toml, Java via the `java_version` input, default 25; Go from `go.mod` or `go_version`)
+- Sets up language-specific environments (Node.js from the `node-version` pin in the workflow, Python via pyproject.toml, Java via the `java_version` input, default 25; Go from `go.mod` or `go_version`; Rust from the `rust_version` input, default `stable`; Lua via `enable_lua` / `lua_version`)
 - Implements comprehensive caching for dependencies across all tools (tool-specific cache keys)
 - Supports Nx monorepos with SHA optimization
 - Handles Playwright E2E testing automatically (supports .ts, .js, and .mjs config variants)
