@@ -82,9 +82,11 @@ jobs:
             ${{ inputs.root_dir }}/yarn.lock
             ${{ inputs.root_dir }}/pnpm-lock.yaml
 
-      - name: install npm 11 for OIDC support
-        # pinned to major 11: npm 12.0.0 ships without the sigstore module,
-        # breaking `npm publish --provenance` (npm/cli#9722)
+      - name: install npm CLI for OIDC support
+        # pinned to a major only; Renovate proposes the next one. Before merging
+        # a new major, check that its bundled libnpmpublish can load sigstore:
+        # npm 12.0.0 could not, which broke `npm publish --provenance`
+        # (npm/cli#9722, fixed in a later 12.x)
         run: npm install -g npm@12
 
       - name: publish multiple npm libraries
