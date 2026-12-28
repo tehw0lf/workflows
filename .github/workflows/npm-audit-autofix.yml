@@ -36,8 +36,9 @@ on:
         required: false
         type: string
       omit_dev:
-        description: "omit dev dependencies from npm audit fix (matches
-          npm_audit_omit_dev in security-scan-source)"
+        description: "omit dev dependencies from the npm audit that verifies the
+          result (matches npm_audit_omit_dev in security-scan-source); npm audit
+          fix runs without --omit=dev and covers them as well"
         default: false
         required: false
         type: boolean
@@ -121,6 +122,7 @@ jobs:
         run: npm ci
 
       - name: npm audit fix
+        # omit_dev is left out on purpose, so that dev findings are fixed too
         run: |
           set +e
           npm audit fix
