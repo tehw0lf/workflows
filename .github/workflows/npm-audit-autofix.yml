@@ -303,7 +303,7 @@ jobs:
               TRIGGER="\`npm audit fix\` was run automatically because \`npm audit\` failed on Dependabot PR \`$BASE_BRANCH\`."
               MERGE_NOTE="### Merge order
           1. Merge this PR into \`$BASE_BRANCH\` (CI must be green)
-          2. Dependabot merges \`$BASE_BRANCH\` into main as usual"
+          2. Merge the Dependabot PR as usual – the fix reaches its base branch with it"
             else
               TRIGGER="\`npm audit fix\` was run automatically because \`npm audit\` failed on branch \`$BASE_BRANCH\`."
               MERGE_NOTE="### Merge order

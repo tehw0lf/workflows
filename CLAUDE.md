@@ -130,7 +130,7 @@ automatically from `security-scan-source.yml`:
 |---|---|---|
 | Trigger | any PR branch in this repo (Dependabot **and** feature branches) | `schedule` or `workflow_dispatch` |
 | PR base | the triggering branch | default branch (or `audit_fix_base_branch`) |
-| Fix branch | `audit-fix/<branch>-<sha>` (one per push) | `audit-fix/scheduled` (reused) |
+| Fix branch | `audit-fix/<branch>-<sha>` (without a leading `dependabot/`; one per push) | `audit-fix/scheduled` (reused) |
 | Existing PR | new PR each time | updated in place, branch is force-pushed |
 
 For a `root_dir` other than `.`, the fix branch ends in a suffix made from it (a
@@ -139,13 +139,14 @@ slug and a short hash) and the PR title names it, so several calls with differen
 
 The `branch` mode covers everyday work: push to a feature branch, `npm audit`
 fails, and a fix PR is opened against *your* branch. Merge it and carry on — the
-fix travels into `main` with your own PR. The PR body adapts to whether the
-trigger was Dependabot or a regular branch.
+fix reaches the base branch of your own PR when that PR is merged. The PR body
+adapts to whether the trigger was Dependabot or a regular branch.
 
 The `scheduled` mode is the low-intervention path: the daily scan finds a new
-advisory, fixes it, and leaves a single mergeable PR against `main`. Because the
-fix branch is rebuilt from base on every run, later runs force-push it and edit
-the same PR instead of piling up duplicates.
+advisory, fixes it, and leaves a single mergeable PR against the base branch (the
+default branch, or `audit_fix_base_branch`). Because the fix branch is rebuilt
+from base on every run, later runs force-push it and edit the same PR instead of
+piling up duplicates.
 
 **Fork PRs are skipped.** A `pull_request` from a fork gets a read-only
 `GITHUB_TOKEN`, so the push could not succeed; the job is skipped via a
