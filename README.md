@@ -526,7 +526,9 @@ jobs:
 - Only takes effect for `tool: npm` / `tool: yarn` with an `artifact_path`, but
   must be granted regardless — permissions are evaluated before the job runs and
   cannot be made conditional
-- Omitting it fails the build at the attestation step, not at setup
+- Omitting it fails the run at startup whatever `tool` is set to: a caller that
+  grants less than a called job declares is rejected before any job starts, even
+  when the job's `if` would skip it
 - Pull requests from forks are not attested: GitHub gives them no OIDC token,
   so `attest_sbom` is skipped there
 

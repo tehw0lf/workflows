@@ -335,7 +335,9 @@ jobs:
 - Only active for `tool: npm` / `tool: yarn` with an `artifact_path`, but must be
   granted regardless — permissions are evaluated before the job runs and cannot
   be conditional
-- Omitting it fails the build at the attestation step
+- Omitting it fails the run at startup whatever `tool` is set to: a caller that
+  grants less than a called job declares is rejected before any job starts, even
+  when the job's `if` would skip it
 
 **Why is `issues: write` required?**
 - The `failure_issue` job in `security-scan-source.yml` opens, updates and closes
