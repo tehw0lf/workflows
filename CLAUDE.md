@@ -133,6 +133,10 @@ automatically from `security-scan-source.yml`:
 | Fix branch | `audit-fix/<branch>-<sha>` (one per push) | `audit-fix/scheduled` (reused) |
 | Existing PR | new PR each time | updated in place, branch is force-pushed |
 
+For a `root_dir` other than `.`, the fix branch ends in a suffix made from it (a
+slug and a short hash) and the PR title names it, so several calls with different
+`root_dir` values do not share a branch.
+
 The `branch` mode covers everyday work: push to a feature branch, `npm audit`
 fails, and a fix PR is opened against *your* branch. Merge it and carry on — the
 fix travels into `main` with your own PR. The PR body adapts to whether the
