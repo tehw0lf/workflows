@@ -478,7 +478,7 @@ with:
 **Flow:**
 ```
 branch:    PR → npm audit fails → fix PR against the PR's branch →
-           human merges it → the fix reaches the default branch with the original PR
+           human merges it → the fix reaches that PR's base branch with it
 
 scheduled: scheduled or manual run → npm audit fails → fix PR against the base →
            human merges it
