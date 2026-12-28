@@ -632,10 +632,15 @@ jobs:
   #
   # Needs artifact_path: without a build artifact there is nothing to attest
   # (a docker-only repo used to attest its checked-out source files).
+  #
+  # Skipped on pull requests from forks: GitHub gives those no OIDC token, and a
+  # failed job here fails the whole call, which skips every job that needs it.
   attest_sbom:
     name: attest SBOM
     needs: test_and_build
-    if: ${{ inputs.enable_sbom_attestation && (inputs.tool == 'npm' || inputs.tool == 'yarn') && inputs.artifact_path != '' }}
+    if: >-
+      ${{ inputs.enable_sbom_attestation && (inputs.tool == 'npm' || inputs.tool == 'yarn') && inputs.artifact_path != ''
+      && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 10
     permissions:
