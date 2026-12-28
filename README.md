@@ -472,7 +472,7 @@ with:
 |---|---|---|
 | Trigger | a pull request from any branch of the same repository (Dependabot and feature branches) | `schedule` or `workflow_dispatch` |
 | PR base | the triggering branch | the default branch, or `audit_fix_base_branch` |
-| Fix branch | `audit-fix/<branch>-<sha>` | `audit-fix/scheduled` (reused) |
+| Fix branch | `audit-fix/<branch>-<sha>` (without a leading `dependabot/`) | `audit-fix/scheduled` (reused) |
 | Existing PR | a new one per push | updated in place, the branch is force-pushed |
 
 **Flow:**
