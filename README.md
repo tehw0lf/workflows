@@ -475,6 +475,8 @@ with:
 | Fix branch | `audit-fix/<branch>-<sha>` (without a leading `dependabot/`) | `audit-fix/scheduled` (reused) |
 | Existing PR | a new one per push | updated in place, the branch is force-pushed |
 
+For a `root_dir` other than `.`, the fix branch ends in a suffix made from it (a slug and a short hash) and the PR title names it, so several calls with different `root_dir` values do not share a branch.
+
 **Flow:**
 ```
 branch:    PR → npm audit fails → fix PR against the PR's branch →

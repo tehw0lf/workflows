@@ -5,9 +5,9 @@ on:
     inputs:
       mode:
         description:
-          "branch = PR against the triggering branch, one per SHA (covers
-          Dependabot and regular feature branches); scheduled = PR against the
-          default branch, reusing a single fix branch"
+          "branch = PR against the triggering branch, one per SHA and root_dir
+          (covers Dependabot and regular feature branches); scheduled = PR
+          against the default branch, reusing one fix branch per root_dir"
         default: "branch"
         required: false
         type: string
@@ -215,18 +215,29 @@ jobs:
           BASE_INPUT: ${{ inputs.base_branch }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           SHA: ${{ github.sha }}
+          ROOT_DIR: ${{ inputs.root_dir }}
         run: |
+          # one fix branch per root_dir: several calls can share one run. The hash
+          # keeps apps/web and apps-web apart; dots are replaced because git rejects
+          # ".." in a branch name. The default root_dir keeps the plain name.
+          SUFFIX=""
+          if [ -n "$ROOT_DIR" ] && [ "$ROOT_DIR" != "." ]; then
+            ROOT_SLUG="$(printf '%s' "$ROOT_DIR" | sed 's/[^A-Za-z0-9_-]/-/g; s/^-*//; s/-*$//')"
+            [ -n "$ROOT_SLUG" ] || ROOT_SLUG="root"
+            SUFFIX="-${ROOT_SLUG}-$(printf '%s' "$ROOT_DIR" | sha256sum | cut -c1-8)"
+          fi
+
           if [ "$MODE" = "branch" ]; then
-            # per-SHA branch: each push to the source branch gets its own fix PR
+            # per SHA and root_dir: each push to the source branch gets its own fix PR
             BASE_BRANCH="$HEAD_REF"
             SHORT_SHA="${SHA:0:7}"
             SLUG="${HEAD_REF#dependabot/}"
-            FIX_BRANCH="audit-fix/${SLUG}-${SHORT_SHA}"
+            FIX_BRANCH="audit-fix/${SLUG}-${SHORT_SHA}${SUFFIX}"
           else
-            # stable branch: the scheduled run reuses one PR instead of
+            # stable branch per root_dir: the scheduled run reuses one PR instead of
             # opening a new one on every cron tick
             BASE_BRANCH="${BASE_INPUT:-$DEFAULT_BRANCH}"
-            FIX_BRANCH="audit-fix/scheduled"
+            FIX_BRANCH="audit-fix/scheduled${SUFFIX}"
           fi
 
           echo "fix_branch=$FIX_BRANCH"   >> "$GITHUB_OUTPUT"
@@ -264,6 +275,7 @@ jobs:
           BASE_BRANCH: ${{ steps.meta.outputs.base_branch }}
           FIX_BRANCH: ${{ steps.meta.outputs.fix_branch }}
           IS_DEPENDABOT: ${{ github.actor == 'dependabot[bot]' }}
+          ROOT_DIR: ${{ inputs.root_dir }}
         run: |
           if [ "$CLEAN" = "true" ]; then
             AUDIT_STATUS="✅ \`npm audit\` is **clean** after this fix – CI should pass."
@@ -306,6 +318,9 @@ jobs:
 
           > This PR is updated in place by later scheduled runs – the branch \`$FIX_BRANCH\` is force-pushed, so local checkouts need a fresh pull."
             PR_TITLE="fix(deps): npm audit fix (scheduled security scan)"
+          fi
+          if [ -n "$ROOT_DIR" ] && [ "$ROOT_DIR" != "." ]; then
+            PR_TITLE="$PR_TITLE ($ROOT_DIR)"
           fi
 
           PR_BODY="## 🔒 npm audit auto-fix
