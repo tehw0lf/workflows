@@ -634,7 +634,8 @@ jobs:
   # (a docker-only repo used to attest its checked-out source files).
   #
   # Skipped on pull requests from forks: GitHub gives those no OIDC token, and a
-  # failed job here fails the whole call, which skips every job that needs it.
+  # failed job here fails the whole call, so the orchestrator skips
+  # security_scan_artifacts.
   attest_sbom:
     name: attest SBOM
     needs: test_and_build
