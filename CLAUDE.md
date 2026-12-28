@@ -369,7 +369,7 @@ the README. The README's "Optional Inputs (complete)" table mirrors it and must 
 updated in the same commit whenever an input is added, renamed or removed.
 
 Key parameters:
-- `tool`: Determines build system (`npm`, `yarn`, `uv`, `cargo`, `./gradlew`, `mvn`, `bash`)
+- `tool`: Determines build system (`npm`, `yarn`, `uv`, `cargo`, `go`, `./gradlew`, `mvn`, `bash`)
 - `root_dir`: Project root — required for monorepos, defaults to `.`
 - `artifact_path`: Where build outputs are stored/retrieved
 - `semgrep_rules`: Semgrep ruleset configuration (default: "auto")
@@ -501,6 +501,8 @@ Publishing only occurs on:
 The workflows dynamically adapt based on `tool` parameter:
 - **npm/yarn**: Node.js as pinned by `node-version` in `test-and-build.yml`, package-lock.json/yarn.lock caching
 - **uv**: Python setup from pyproject.toml, uv.lock caching
+- **cargo**: Rust toolchain from `rust_version` (default `stable`), caching of the cargo registry, git and `target` directories keyed on `Cargo.lock`, rustfmt and clippy checks on by default (`enable_rustfmt`, `enable_clippy`)
+- **go**: Go from `go.mod`, or `go_version` when set; module caching only when `go.sum` exists
 - **./gradlew**: JDK 25 Temurin by default (`java_version`), Gradle caching — JDK 25 needs Gradle 9.1+
 - **mvn**: JDK 25 Temurin by default (`java_version`), Maven repository caching
 - **bash**: Shell script execution with basic environment setup
