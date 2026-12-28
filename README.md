@@ -26,6 +26,7 @@ jobs:
       issues: write         # Required by security-scan-source.yml (scan failure issue); see "Why are these permissions always required?"
       id-token: write       # REQUIRED - Always needed (currently for npm Trusted Publishing, planned for future OIDC integrations)
       attestations: write   # Required for SBOM provenance attestation (npm/yarn builds)
+      pull-requests: write  # Required (npm audit auto-fix job of security-scan-source.yml)
     with:
       tool: npm
       lint: "run lint"
@@ -42,6 +43,7 @@ jobs:
 - **`id-token: write` is REQUIRED for all workflows** - Currently used for npm, Python, and Rust Trusted Publishing (no NPM_TOKEN, UV_TOKEN, or CARGO_REGISTRY_TOKEN needed!), with plans to extend OIDC to other publishing workflows in the future
 - **`security-events: write` is REQUIRED** - Enables SARIF uploads to GitHub Security tab for centralized vulnerability tracking
 - **`issues: write` is REQUIRED** - `security-scan-source.yml` has a job that can open an issue when a scheduled scan fails; the job needs this permission whatever the `open_failure_issue` input is set to, so a caller that does not grant it fails at startup
+- **`pull-requests: write` is REQUIRED** - `security-scan-source.yml` calls the npm audit auto-fix job, which needs this permission whatever `enable_npm_audit_autofix` or `tool` is set to, so a caller that does not grant it fails at startup
 - Due to GitHub Actions limitations, these permissions must be set at the top-level calling workflow, regardless of which publishing workflows you use
 - If using `release-it` for npm, add `.release-it.json` with `{"npm": {"skipChecks": true}}`
 
@@ -506,6 +508,7 @@ jobs:
       packages: write       # Required for Docker/GHCR publishing
       security-events: write # REQUIRED - For security scanning SARIF uploads
       issues: write         # Required (scan failure issue of security-scan-source.yml)
+      pull-requests: write  # Required (npm audit auto-fix job of security-scan-source.yml)
     with:
       tool: npm
       # ... other inputs
@@ -542,6 +545,10 @@ jobs:
 - Required by the `failure_issue` job of `security-scan-source.yml`, which opens, updates and closes the scan failure issue (`open_failure_issue`)
 - Needed whatever `open_failure_issue` is set to: permissions are evaluated before the job's `if`, and a caller that grants less than a called job declares fails at startup
 - Cannot be conditionally granted in reusable workflows
+
+**`pull-requests: write`:**
+- Required by the `audit_fix` job of `npm-audit-autofix.yml`, called by `security-scan-source.yml`, to open the fix pull request
+- Needed whatever `enable_npm_audit_autofix` or `tool` is set to: a caller that grants less than a called job declares fails at startup, even when the job's `if` would skip it
 
 #### Required Secrets
 
@@ -803,6 +810,7 @@ jobs:
       packages: write       # Required for Docker/GHCR publishing
       security-events: write # Required for security scanning (SARIF uploads)
       issues: write         # Required (scan failure issue of security-scan-source.yml)
+      pull-requests: write  # Required (npm audit auto-fix job of security-scan-source.yml)
     with:
       tool: npm
       lint: "run lint"
@@ -818,10 +826,12 @@ uses: tehw0lf/workflows/.github/workflows/build-test-publish.yml@main
 permissions:
   id-token: write       # REQUIRED - Always needed (npm Trusted Publishing + future OIDC)
   attestations: write   # Required for SBOM provenance attestation (npm/yarn builds)
-  contents: read
+  contents: write       # Required for GitHub releases and git tags
   packages: write       # Required for Docker publishing to GHCR
   security-events: write # Required for security scanning (SARIF uploads)
   issues: write         # Required (scan failure issue of security-scan-source.yml)
+  actions: write        # Required for workflow management
+  pull-requests: write  # Required (npm audit auto-fix job of security-scan-source.yml)
 with:
   tool: npm
   build_main: "run build"
@@ -837,9 +847,12 @@ uses: tehw0lf/workflows/.github/workflows/build-test-publish.yml@main
 permissions:
   id-token: write       # REQUIRED - Always needed (Python Trusted Publishing)
   attestations: write   # Required by the build job (SBOM provenance attestation)
-  contents: read
+  contents: write       # Required for GitHub releases and git tags
   security-events: write # Required for security scanning (SARIF uploads)
   issues: write         # Required (scan failure issue of security-scan-source.yml)
+  actions: write        # Required for workflow management
+  packages: write       # Required for Docker/GHCR publishing
+  pull-requests: write  # Required (npm audit auto-fix job of security-scan-source.yml)
 with:
   tool: uv
   install: "sync"
@@ -871,6 +884,7 @@ jobs:
       packages: write
       security-events: write
       issues: write         # Required (scan failure issue of security-scan-source.yml)
+      pull-requests: write  # Required (npm audit auto-fix job of security-scan-source.yml)
     with:
       tool: cargo
       artifact_path: target/release/my-crate
@@ -894,9 +908,12 @@ uses: tehw0lf/workflows/.github/workflows/build-test-publish.yml@main
 permissions:
   id-token: write       # REQUIRED - Always needed
   attestations: write   # Required for SBOM provenance attestation (npm/yarn builds)
-  contents: read
+  contents: write       # Required for GitHub releases and git tags
   security-events: write # Required for security scanning (SARIF uploads)
   issues: write         # Required (scan failure issue of security-scan-source.yml)
+  actions: write        # Required for workflow management
+  packages: write       # Required for Docker/GHCR publishing
+  pull-requests: write  # Required (npm audit auto-fix job of security-scan-source.yml)
 with:
   tool: bash
   install: "install.sh"
@@ -927,6 +944,10 @@ permissions:
   contents: write       # Required for GitHub releases
   security-events: write # Required for security scanning (SARIF uploads)
   issues: write         # Required (scan failure issue of security-scan-source.yml)
+  attestations: write   # Required by the build job (SBOM provenance attestation)
+  actions: write        # Required for workflow management
+  packages: write       # Required for Docker/GHCR publishing
+  pull-requests: write  # Required (npm audit auto-fix job of security-scan-source.yml)
 with:
   tool: bash
   enable_lua: true
@@ -1003,11 +1024,7 @@ graph TD
 ### npm Trusted Publishing Issues
 
 #### Error: "npm ERR! need auth This command requires you to be logged in"
-**Solution:** Ensure `id-token: write` permission is set in your workflow:
-```yaml
-permissions:
-  id-token: write
-```
+**Solution:** Ensure `id-token: write` permission is set in your workflow. Grant the whole block from [Required Permissions (ALL WORKFLOWS)](#required-permissions-all-workflows), which includes `id-token: write`: scopes left out of a `permissions` block are set to `none`.
 
 #### Error: "release-it: npm authentication check failed"
 **Solution:** Add `.release-it.json` to skip npm checks when using Trusted Publishing:
@@ -1028,11 +1045,7 @@ permissions:
 ### Security Scanning Issues
 
 #### Error: "failed to upload SARIF"
-**Solution:** Ensure `security-events: write` permission is granted:
-```yaml
-permissions:
-  security-events: write
-```
+**Solution:** Ensure `security-events: write` permission is granted. Grant the whole block from [Required Permissions (ALL WORKFLOWS)](#required-permissions-all-workflows), which includes `security-events: write`: scopes left out of a `permissions` block are set to `none`.
 
 #### Error: "Semgrep scan failed"
 **Solution:**
