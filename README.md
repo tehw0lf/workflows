@@ -466,25 +466,41 @@ with:
 
 ### 14. npm Audit Auto-Fix (`npm-audit-autofix.yml`)
 
-**Automatic remediation** for npm audit failures on Dependabot PRs. Called automatically by `security-scan-source.yml` when `npm audit` fails on a Dependabot PR.
+**Automatic remediation** when `npm audit` fails: the workflow runs `npm audit fix` and opens a pull request with the changes. `security-scan-source.yml` calls it in one of two modes:
+
+| | `branch` | `scheduled` |
+|---|---|---|
+| Trigger | a pull request from any branch of the same repository (Dependabot and feature branches) | `schedule` or `workflow_dispatch` |
+| PR base | the triggering branch | the default branch, or `audit_fix_base_branch` |
+| Fix branch | `audit-fix/<branch>-<sha>` | `audit-fix/scheduled` (reused) |
+| Existing PR | a new one per push | updated in place, the branch is force-pushed |
 
 **Flow:**
 ```
-Dependabot PR → CI fails (npm audit) → this workflow →
-fix branch + PR on Dependabot branch → CI must pass on fix-PR →
-human reviews + merges fix-PR → Dependabot merges into main
+branch:    PR → npm audit fails → fix PR against the PR's branch →
+           human merges it → the fix reaches the default branch with the original PR
+
+scheduled: scheduled or manual run → npm audit fails → fix PR against the base →
+           human merges it
 ```
 
 **Features:**
-- ✅ Runs `npm audit fix` automatically on Dependabot PRs
-- ✅ Creates a fix branch with unique SHA suffix (prevents race conditions)
-- ✅ Opens a PR targeting the Dependabot branch with a detailed summary table
-- ✅ Verifies whether audit is clean after fix
+- ✅ Runs `npm audit fix` without `--force`: findings that need a major update stay open
+- ✅ Opens a PR with a summary table
+- ✅ Verifies whether the audit is clean after the fix
 - ✅ Consistent `omit_dev` flag with the calling security scan
-- ✅ Only modifies `package-lock.json` – never `package.json`
+- ✅ Only modifies `package-lock.json`, never `package.json`
 - ✅ Timeout protection (15 minutes)
 
-**Triggered automatically** – no manual configuration needed beyond the `security-scan-source.yml` integration.
+**Skipped:** pull requests from forks, and pull requests whose own branch starts with `audit-fix/`.
+
+**Configuration:** both inputs belong to `security-scan-source.yml`; `build-test-publish.yml` does not expose them.
+```yaml
+enable_npm_audit_autofix: true  # turns both modes on or off (default: true)
+audit_fix_base_branch: ""       # base of scheduled fix PRs (default: the default branch)
+```
+
+A direct caller of `security-scan-source.yml` passes `head_ref: ${{ github.head_ref }}` for the `branch` mode; `build-test-publish.yml` fills it in itself.
 
 **Required repository setting:** Go to **Settings → Actions → General → Workflow permissions** and enable **"Allow GitHub Actions to create and approve pull requests"**. Without this, the workflow cannot open the fix PR.
 
