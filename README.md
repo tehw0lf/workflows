@@ -490,7 +490,7 @@ scheduled: scheduled or manual run → npm audit fails → fix PR against the ba
 - ✅ Runs `npm audit fix` without `--force`: findings that need a major update stay open
 - ✅ Opens a PR with a summary table
 - ✅ Verifies whether the audit is clean after the fix
-- ✅ Consistent `omit_dev` flag with the calling security scan
+- ✅ The check after the fix follows `omit_dev` like the calling security scan; `npm audit fix` runs without `--omit=dev` and covers dev dependencies as well
 - ✅ Only modifies `package-lock.json`, never `package.json`
 - ✅ Timeout protection (15 minutes)
 
