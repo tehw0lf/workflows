@@ -739,7 +739,7 @@ All jobs depend on successful security scans - **vulnerable code cannot be publi
 
 ### Enhanced Security
 
-- ✅ Actions pinned to commit SHAs, updated weekly by Dependabot
+- ✅ Actions pinned to commit SHAs, checked weekly by Dependabot
 - ✅ Minimal permissions (contents: read by default)
 - ✅ Early secret validation with categorized exit codes
 - ✅ Defense-in-depth security architecture
