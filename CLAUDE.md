@@ -507,8 +507,8 @@ The workflows dynamically adapt based on `tool` parameter:
 
 ### Artifact Management
 Consistent pattern across all publishing workflows:
-1. Check if build artifact exists using `softwareforgood/check-artifact-v4-existence@v0`
-2. Download artifact if available using `actions/download-artifact@v4`
+1. Check if build artifact exists using `softwareforgood/check-artifact-v4-existence`
+2. Download artifact if available using `actions/download-artifact`
 3. Conditional execution of publishing steps based on artifact existence
 
 This ensures publishing workflows only run when there are actual build outputs to publish.

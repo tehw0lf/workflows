@@ -259,7 +259,7 @@ Publishes Rust crates to crates.io using **OIDC Trusted Publishing** (RFC 3691).
 
 **Features:**
 - ✅ **OIDC Trusted Publishing**: No CARGO_REGISTRY_TOKEN required - uses OpenID Connect
-- ✅ Uses `rust-lang/crates-io-auth-action@v1` for authentication
+- ✅ Uses `rust-lang/crates-io-auth-action` for authentication
 - ✅ Short-lived tokens (auto-revoked after workflow completion)
 - ✅ Version deduplication via crates.io API
 - ✅ Dry-run support for testing
@@ -739,7 +739,7 @@ All jobs depend on successful security scans - **vulnerable code cannot be publi
 
 ### Enhanced Security
 
-- ✅ Updated to latest action versions (checkout@v4, setup-node@v4)
+- ✅ Actions pinned to commit SHAs, updated weekly by Dependabot
 - ✅ Minimal permissions (contents: read by default)
 - ✅ Early secret validation with categorized exit codes
 - ✅ Defense-in-depth security architecture
