@@ -78,6 +78,8 @@ jobs:
         with:
           toolchain: stable
 
+      # Same path list as the cargo cache in test-and-build.yml; the reasons for
+      # its entries are documented there.
       - name: cache cargo dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -85,6 +87,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
+            ${{ inputs.root_dir }}/target
           key: deps-cargo-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
             deps-cargo-${{ runner.os }}-
