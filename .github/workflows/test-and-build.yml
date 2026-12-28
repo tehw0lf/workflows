@@ -215,6 +215,10 @@ jobs:
           toolchain: ${{ inputs.rust_version }}
           components: ${{ inputs.enable_rustfmt == true && 'rustfmt' || '' }}${{ inputs.enable_clippy == true && inputs.enable_rustfmt == true && ',clippy' || inputs.enable_clippy == true && 'clippy' || '' }}
 
+      # `uses:` steps ignore `working-directory`, so the crate's target needs
+      # root_dir spelled out. `target` stays for a root_dir that is a member of a
+      # workspace at the repository root. The path list is part of the cache's
+      # identity: keep it identical to the one in publish-crates-io.yml.
       - name: cache cargo dependencies
         if: ${{ inputs.tool == 'cargo' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -223,6 +227,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
+            ${{ inputs.root_dir }}/target
           key: deps-cargo-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
             deps-cargo-${{ runner.os }}-
