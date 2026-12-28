@@ -160,8 +160,10 @@ inputs:
   audit_fix_base_branch: ""       # Base for scheduled PRs (default: repo default branch)
 ```
 
-Calling workflows need `contents: write` and `pull-requests: write` for the
-auto-fix job to push the branch and open the PR.
+Every caller of `security-scan-source.yml` or `build-test-publish.yml` must grant
+`contents: write` and `pull-requests: write`, also with
+`enable_npm_audit_autofix: false`: the auto-fix job declares them to push the
+branch and open the PR, and a caller that grants less fails at startup.
 
 #### Layer 2: Post-Build Artifact Scan (`security-scan-artifacts.yml`)
 Scans **build artifacts** before publishing:
@@ -314,6 +316,7 @@ jobs:
       packages: write       # Required for Docker/GHCR publishing
       security-events: write # Required for SARIF uploads (security scanning)
       issues: write         # Required by security-scan-source.yml (scan failure issue)
+      pull-requests: write  # Required (npm audit auto-fix job of security-scan-source.yml)
     with:
       # ... inputs
 ```
@@ -345,6 +348,13 @@ jobs:
 - It must be granted whatever `open_failure_issue` is set to: permissions are
   evaluated before the job's `if`, so a caller that grants less than the called
   workflow declares fails at startup
+
+**Why is `pull-requests: write` required?**
+- The `audit_fix` job of `npm-audit-autofix.yml`, called by
+  `security-scan-source.yml`, declares it to open the fix pull request
+- It must be granted whatever `enable_npm_audit_autofix` or `tool` is set to: a
+  caller that grants less than a called job declares fails at startup, even when
+  the job's `if` would skip it
 
 **Why is `security-events: write` required?**
 - Enables SARIF uploads to GitHub Security tab for code scanning alerts
