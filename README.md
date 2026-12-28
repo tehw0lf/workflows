@@ -54,7 +54,7 @@ jobs:
 The main orchestrator workflow that handles the complete CI/CD pipeline.
 
 **Key Features:**
-- ✅ Multi-language support (Node.js, Python, Rust, Java, Gradle, Bash)
+- ✅ Multi-language support (Node.js, Python, Rust, Go, Java, Gradle, Maven, Lua, Bash)
 - ✅ **Triple-layer security scanning** (pre-build source + post-build artifacts + post-publish verification)
 - ✅ Automated testing and building
 - ✅ Multi-platform publishing (Docker, npm, PyPI, crates.io, Maven Central, Firefox)
