@@ -527,6 +527,8 @@ jobs:
   must be granted regardless — permissions are evaluated before the job runs and
   cannot be made conditional
 - Omitting it fails the build at the attestation step, not at setup
+- Pull requests from forks are not attested: GitHub gives them no OIDC token,
+  so `attest_sbom` is skipped there
 
 **`security-events: write`:**
 - Required for uploading SARIF reports to GitHub Security tab
