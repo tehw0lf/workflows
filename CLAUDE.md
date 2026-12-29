@@ -527,7 +527,7 @@ steps in one and fails the job in another.
 
 | Workflow | Checks | Downloads | `artifact_path` set, artifact missing | `artifact_path` empty |
 |---|---|---|---|---|
-| `publish-docker-image.yml` | yes | yes | the build and push steps are skipped, the job does not fail | builds the image without an artifact |
+| `publish-docker-image.yml` | yes, once, in a job before the matrix | yes, in each matrix leg; a leg whose download fails afterwards fails | the build and push steps are skipped, the job does not fail | builds the image without an artifact |
 | `publish-npm-libraries.yml` | yes | yes, below `root_dir` | both publish steps are skipped, the job does not fail | no `build` artifact is uploaded, so both publish steps are skipped |
 | `release-github.yml` | yes | yes | the release steps are skipped, the job does not fail | the orchestrator does not call it |
 | `publish-crates-io.yml` | yes | yes | the job fails | publishes from the checkout |
