@@ -125,15 +125,17 @@ jobs:
 
       - name: validate docker metadata
         if: ${{ inputs.docker_meta != '' }}
+        env:
+          DOCKER_META: ${{ inputs.docker_meta }}
         run: |
-          if ! echo '${{ inputs.docker_meta }}' | jq . > /dev/null 2>&1; then
+          if ! echo "$DOCKER_META" | jq . > /dev/null 2>&1; then
             echo "::error::[Docker] Invalid input 'docker_meta': not valid JSON"
             echo "::error::[Docker] Expected: [{'name':'image-name','file':'path/to/Dockerfile'}]"
-            echo "::error::[Docker] Received: ${{ inputs.docker_meta }}"
+            echo "::error::[Docker] Received: $DOCKER_META"
             echo "FAILURE_REASON=invalid_input" >> $GITHUB_ENV
             exit 3
           fi
-          echo "::notice::[Docker] Building images: $(echo '${{ inputs.docker_meta }}' | jq -r '.[].name' | tr '\n' ' ')"
+          echo "::notice::[Docker] Building images: $(echo "$DOCKER_META" | jq -r '.[].name' | tr '\n' ' ')"
         shell: bash
 
       - name: download build artifact
@@ -242,7 +244,9 @@ jobs:
 
       - name: run docker pre script
         if: ${{ inputs.docker_pre != '' && (inputs.artifact_path == '' || needs.check_build_artifact.outputs.exists == 'true') }}
-        run: ${{ inputs.docker_pre }}
+        env:
+          DOCKER_PRE_SCRIPT: ${{ inputs.docker_pre }}
+        run: eval "$DOCKER_PRE_SCRIPT"
 
       - name: set up docker
         if: ${{ inputs.artifact_path == '' || needs.check_build_artifact.outputs.exists == 'true' }}
