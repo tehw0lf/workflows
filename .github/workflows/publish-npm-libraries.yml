@@ -38,6 +38,10 @@ on:
         required: false
         type: string
         default: "@tehw0lf"
+    outputs:
+      outcome:
+        description: "published, already-published or nothing-published"
+        value: ${{ jobs.publish_npm_libraries.outputs.outcome }}
 jobs:
   publish_npm_libraries:
     name: publish npm libraries
@@ -48,6 +52,8 @@ jobs:
       contents: write
       packages: read
       id-token: write
+    outputs:
+      outcome: ${{ steps.check_artifact_exists.outputs.exists != 'true' && 'nothing-published' || steps.publish_multiple.outputs.outcome || steps.publish_single.outputs.outcome || '' }}
     defaults:
       run:
         working-directory: ${{ inputs.root_dir }}
@@ -90,6 +96,7 @@ jobs:
         run: npm install -g npm@12
 
       - name: publish multiple npm libraries
+        id: publish_multiple
         if: ${{ inputs.libraries != '' && steps.check_artifact_exists.outputs.exists == 'true' }}
         run: |
           echo "::notice::[NPM] Publishing libraries: $LIBRARIES"
@@ -104,6 +111,8 @@ jobs:
           fi
 
           libraries=$(echo "$LIBRARIES" | tr "," "\n")
+          published=false
+          already_published=false
           for library in $libraries
           do
             # Sanitize library name
@@ -120,16 +129,28 @@ jobs:
               echo "::notice::[NPM] Publishing ${library}: ${latest_version} -> ${package_version}"
               npm publish "${LIBRARY_PATH}/${library}/" --access public --provenance --dry-run
               npm publish "${LIBRARY_PATH}/${library}/" --access public --provenance
+              published=true
             else
               echo "::notice::[NPM] Skipping ${library}: version ${package_version} already published"
+              already_published=true
             fi
           done
+
+          # One new library is enough for "published".
+          if [[ "$published" == "true" ]]; then
+            echo "outcome=published" >> "$GITHUB_OUTPUT"
+          elif [[ "$already_published" == "true" ]]; then
+            echo "outcome=already-published" >> "$GITHUB_OUTPUT"
+          else
+            echo "outcome=nothing-published" >> "$GITHUB_OUTPUT"
+          fi
         env:
           LIBRARIES: ${{ inputs.libraries }}
           NPM_NAMESPACE: ${{ inputs.npm_namespace }}
           LIBRARY_PATH: ${{ inputs.library_path }}
 
       - name: publish single npm library
+        id: publish_single
         if: ${{ inputs.libraries == '' && steps.check_artifact_exists.outputs.exists == 'true' }}
         run: |
           # The step already runs in root_dir via defaults.run.working-directory,
@@ -158,8 +179,10 @@ jobs:
               npm publish "${LIBRARY_PATH}"/ --access public --provenance --dry-run
               npm publish "${LIBRARY_PATH}"/ --access public --provenance
             fi
+            echo "outcome=published" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::[NPM] Skipping ${package_name}: version ${package_version} already published"
+            echo "outcome=already-published" >> "$GITHUB_OUTPUT"
           fi
         env:
           NPM_NAMESPACE: ${{ inputs.npm_namespace }}

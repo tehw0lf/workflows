@@ -33,6 +33,10 @@ on:
         default: ""
         required: false
         type: string
+    outputs:
+      outcome:
+        description: "published, already-published or nothing-published"
+        value: ${{ jobs.release_github.outputs.outcome }}
 
 jobs:
   release_github:
@@ -43,6 +47,8 @@ jobs:
       actions: write
       contents: write
       packages: read
+    outputs:
+      outcome: ${{ steps.check_release_exists.outputs.release_exists == 'true' && 'already-published' || steps.release.outcome == 'success' && 'published' || steps.check_artifact_exists.outputs.exists != 'true' && 'nothing-published' || '' }}
     defaults:
       run:
         working-directory: ${{ inputs.root_dir }}
@@ -186,6 +192,7 @@ jobs:
         run: ${{ inputs.release_pre }}
 
       - uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
+        id: release
         if: ${{ steps.check_artifact_exists.outputs.exists == 'true' && steps.check_release_exists.outputs.release_exists != 'true' }}
         with:
           token: ${{ secrets.GITHUB_TOKEN }}

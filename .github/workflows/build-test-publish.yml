@@ -479,11 +479,14 @@ jobs:
       security_scan_artifacts_result: ${{ needs.security_scan_artifacts.result }}
       set_git_tag_result: ${{ needs.set_git_tag.result }}
       publish_docker_image_result: ${{ needs.publish_docker_image.result }}
+      publish_docker_image_outcome: ${{ needs.publish_docker_image.outputs.outcome }}
       publish_npm_libraries_result: ${{ needs.publish_npm_libraries.result }}
+      publish_npm_libraries_outcome: ${{ needs.publish_npm_libraries.outputs.outcome }}
       publish_python_libraries_result: ${{ needs.publish_python_libraries.result }}
       publish_firefox_extension_result: ${{ needs.publish_firefox_extension.result }}
       publish_firefox_extension_outcome: ${{ needs.publish_firefox_extension.outputs.outcome }}
       release_github_result: ${{ needs.release_github.result }}
+      release_github_outcome: ${{ needs.release_github.outputs.outcome }}
       publish_crates_io_result: ${{ needs.publish_crates_io.result }}
       publish_crates_io_outcome: ${{ needs.publish_crates_io.outputs.outcome }}
       publish_maven_central_result: ${{ needs.publish_maven_central.result }}
