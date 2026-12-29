@@ -31,6 +31,7 @@ jobs:
       tool: npm
       lint: "run lint"
       test: "run test"
+      build_branch: "run build" # builds on pull requests
       build_main: "run build"
       artifact_path: "dist"
       docker_meta: '[{"name":"my-app","file":"Dockerfile"}]'
@@ -80,8 +81,8 @@ _Project & build_
 | `lint` | `""` | Lint script |
 | `test` | `""` | Test script |
 | `e2e` | `""` | E2E test script |
-| `build_branch` | `""` | Build script for branch runs |
-| `build_main` | `""` | Build script for main-branch runs |
+| `build_branch` | `""` | Build script for every event other than `push`, such as `pull_request`. With `tool: npm` or `yarn` and an `artifact_path`, a pull request run from the same repository fails without a build that produces that path |
+| `build_main` | `""` | Build script for `push` runs, on any branch |
 | `post_build_script` | `""` | Script to run after the build step |
 | `artifact_path` | `""` | Path to build outputs to upload as an artifact |
 | `csp_index_html` | `""` | Path to the built `index.html`, relative to `root_dir`; enables the CSP script hash check together with `csp_header_file` |
@@ -864,6 +865,7 @@ jobs:
       tool: npm
       lint: "run lint"
       test: "run test"
+      build_branch: "run build" # builds on pull requests
       build_main: "run build"
       artifact_path: "dist"
       library_path: "dist"
