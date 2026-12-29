@@ -182,10 +182,34 @@ jobs:
           // reliably assigned to its package. HEAD is still the state before the
           // fix, "./" is relative to root_dir, and the whole file can exceed
           // execSync's default buffer of 1 MiB
-          const before = JSON.parse(execSync('git show HEAD:./package-lock.json',
-            { maxBuffer: 256 * 1024 * 1024 }).toString()).packages ?? {};
-          const after = JSON.parse(
-            fs.readFileSync('package-lock.json', 'utf8')).packages ?? {};
+
+          // a lockfileVersion 1 file has no "packages" map, only the nested
+          // "dependencies" tree, which is flattened to the same keys. An alias
+          // is stored there as "npm:<name>@<version>", a file, git or tarball
+          // dependency as a URL, which counts as no version
+          const packagesOf = (lock) => {
+            if (lock.packages) return lock.packages;
+            const packages = {};
+            const walk = (dependencies, parent) => {
+              for (const [name, entry] of Object.entries(dependencies ?? {})) {
+                const key = `${parent}node_modules/${name}`;
+                let version = entry.version;
+                if (version?.startsWith('npm:')) {
+                  version = version.slice(version.lastIndexOf('@') + 1);
+                }
+                if (version?.includes(':')) version = undefined;
+                packages[key] = { version };
+                walk(entry.dependencies, `${key}/`);
+              }
+            };
+            walk(lock.dependencies, '');
+            return packages;
+          };
+
+          const before = packagesOf(JSON.parse(execSync('git show HEAD:./package-lock.json',
+            { maxBuffer: 256 * 1024 * 1024 }).toString()));
+          const after = packagesOf(JSON.parse(
+            fs.readFileSync('package-lock.json', 'utf8')));
 
           // only dependencies: the root and workspace folders have no
           // node_modules/ segment. Added entries have no "from" and are dropped
