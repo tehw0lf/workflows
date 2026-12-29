@@ -75,6 +75,7 @@ jobs:
       - name: Generate workflow summary
         id: summary
         env:
+          PYTHON_LIBRARIES_RESULT: ${{ inputs.publish_python_libraries_result }}
           FIREFOX_EXTENSION_RESULT: ${{ inputs.publish_firefox_extension_result }}
           FIREFOX_EXTENSION_OUTCOME: ${{ inputs.publish_firefox_extension_outcome }}
           MAVEN_CENTRAL_RESULT: ${{ inputs.publish_maven_central_result }}
@@ -128,8 +129,10 @@ jobs:
           result=$(add_job_row "NPM Libraries" "${{ inputs.publish_npm_libraries_result }}" "Published" "npm")
           [[ -n "$result" ]] && artifacts+=("$result")
 
-          result=$(add_job_row "Python Libraries" "${{ inputs.publish_python_libraries_result }}" "Published" "python")
-          [[ -n "$result" ]] && artifacts+=("$result")
+          # The PyPI upload is parked: the job only checks for the build artifact,
+          # so a success is not a publication. The "Published" row and the
+          # "python" artifact come back together with the upload step.
+          add_job_row "Python Libraries" "$PYTHON_LIBRARIES_RESULT" "Check only, upload parked"
 
           # An already published version succeeds too and is not a new artifact.
           # An empty or unknown outcome (a caller that does not pass it) keeps
