@@ -83,6 +83,8 @@ jobs:
 
     steps:
       - name: validate inputs
+        # runs before the checkout, when root_dir does not exist yet
+        working-directory: ${{ github.workspace }}
         env:
           MODE: ${{ inputs.mode }}
           HEAD_REF: ${{ inputs.head_ref }}
@@ -464,6 +466,8 @@ jobs:
 
       - name: job summary
         if: always()
+        # also runs when the checkout did not happen
+        working-directory: ${{ github.workspace }}
         env:
           MODE: ${{ inputs.mode }}
           BASE_BRANCH: ${{ steps.meta.outputs.base_branch }}
