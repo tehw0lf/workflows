@@ -24,7 +24,7 @@ jobs:
       packages: write       # Required for Docker/GHCR publishing
       security-events: write # Required for security scanning (SARIF uploads)
       issues: write         # Required by security-scan-source.yml (scan failure issue); see "Why are these permissions always required?"
-      id-token: write       # REQUIRED - Always needed (currently for npm and crates.io Trusted Publishing, planned for future OIDC integrations)
+      id-token: write       # REQUIRED - Always needed (currently for npm and crates.io Trusted Publishing and the SBOM attestation, planned for future OIDC integrations)
       attestations: write   # Required for SBOM provenance attestation (npm/yarn builds)
       pull-requests: write  # Required (npm audit auto-fix job of security-scan-source.yml)
     with:
