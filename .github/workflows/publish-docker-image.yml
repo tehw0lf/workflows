@@ -62,8 +62,9 @@ jobs:
       actions: read
       contents: write
       packages: write
-    # The matrix legs share this output. The conditions behind it are the same
-    # for every leg, so a successful job reports one value.
+    # The matrix legs share this output and normally agree. A failed artifact
+    # download in one leg can make them differ; then the leg that finishes last
+    # decides the value.
     outputs:
       outcome: ${{ steps.build_push.outcome == 'success' && 'published' || inputs.artifact_path != '' && steps.check_artifact_exists.outputs.exists != 'true' && 'nothing-published' || '' }}
     defaults:
