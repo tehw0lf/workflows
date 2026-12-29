@@ -178,20 +178,22 @@ jobs:
           const { execSync } = require('child_process');
           const fs = require('fs');
 
-          const diff = execSync('git diff package-lock.json').toString();
+          // compare the parsed lockfiles: in a text diff a version line cannot be
+          // reliably assigned to its package. HEAD is still the state before the
+          // fix, "./" is relative to root_dir, and the whole file exceeds
+          // execSync's default buffer of 1 MiB
+          const before = JSON.parse(execSync('git show HEAD:./package-lock.json',
+            { maxBuffer: 256 * 1024 * 1024 }).toString()).packages ?? {};
+          const after = JSON.parse(
+            fs.readFileSync('package-lock.json', 'utf8')).packages ?? {};
 
-          let currentPkg = null;
-          const changes  = {};
-
-          for (const line of diff.split('\n')) {
-            const pkgMatch = line.match(/^[+ ]\s+"node_modules\/([^"]+)"\s*:\s*\{/);
-            if (pkgMatch) { currentPkg = pkgMatch[1]; continue; }
-            if (!currentPkg) continue;
-
-            const removed = line.match(/^-\s+"version":\s+"([^"]+)"/);
-            const added   = line.match(/^\+\s+"version":\s+"([^"]+)"/);
-            if (removed) { changes[currentPkg] = changes[currentPkg] || {}; changes[currentPkg].from = removed[1]; }
-            if (added)   { changes[currentPkg] = changes[currentPkg] || {}; changes[currentPkg].to   = added[1];   }
+          // only dependencies present in both: the root and workspace folders
+          // have no node_modules/ segment
+          const changes = {};
+          for (const [key, entry] of Object.entries(after)) {
+            if (!/(^|\/)node_modules\//.test(key)) continue;
+            changes[key.replace(/^node_modules\//, '')] =
+              { from: before[key]?.version, to: entry.version };
           }
 
           let severityMap = {};
