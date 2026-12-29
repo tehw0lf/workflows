@@ -54,19 +54,37 @@ on:
         value: ${{ jobs.publish_docker_image.outputs.outcome }}
 
 jobs:
+  # One check for all matrix legs: the action reports `false` for any failed
+  # download, so legs that each check for themselves can disagree.
+  check_build_artifact:
+    name: check build artifact
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 10
+    permissions:
+      actions: read
+    outputs:
+      exists: ${{ steps.check_artifact_exists.outputs.exists }}
+    steps:
+      - name: check build artifact existence
+        if: ${{ inputs.artifact_path != '' }}
+        uses: softwareforgood/check-artifact-v4-existence@aa38f28173867521c7f5a7d26285f2c2d9a014bd # v0.4.5
+        id: check_artifact_exists
+        with:
+          name: build
+
   publish_docker_image:
     name: publish docker image
+    needs: check_build_artifact
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 30
     permissions:
       actions: read
       contents: write
       packages: write
-    # The matrix legs share this output and normally agree. A failed artifact
-    # download in one leg can make them differ; then the leg that finishes last
-    # decides the value.
+    # The matrix legs share this output. They also share one answer about the
+    # artifact, so successful legs report the same value.
     outputs:
-      outcome: ${{ steps.build_push.outcome == 'success' && 'published' || inputs.artifact_path != '' && steps.check_artifact_exists.outputs.exists != 'true' && 'nothing-published' || '' }}
+      outcome: ${{ steps.build_push.outcome == 'success' && 'published' || inputs.artifact_path != '' && needs.check_build_artifact.outputs.exists != 'true' && 'nothing-published' || '' }}
     defaults:
       run:
         working-directory: ${{ inputs.root_dir }}
@@ -92,21 +110,15 @@ jobs:
           echo "::notice::[Docker] Building images: $(echo '${{ inputs.docker_meta }}' | jq -r '.[].name' | tr '\n' ' ')"
         shell: bash
 
-      - name: check build artifact existence
-        uses: softwareforgood/check-artifact-v4-existence@aa38f28173867521c7f5a7d26285f2c2d9a014bd # v0.4.5
-        id: check_artifact_exists
-        with:
-          name: build
-
       - name: download build artifact
-        if: ${{ inputs.artifact_path != '' && steps.check_artifact_exists.outputs.exists == 'true' }}
+        if: ${{ inputs.artifact_path != '' && needs.check_build_artifact.outputs.exists == 'true' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build
           path: ${{ inputs.artifact_path }}
 
       - name: extract version for docker tag
-        if: ${{ inputs.artifact_path == '' || steps.check_artifact_exists.outputs.exists == 'true' }}
+        if: ${{ inputs.artifact_path == '' || needs.check_build_artifact.outputs.exists == 'true' }}
         env:
           TOOL: ${{ inputs.tool }}
           REF_NAME: ${{ github.ref_name }}
@@ -203,15 +215,15 @@ jobs:
           fi
 
       - name: run docker pre script
-        if: ${{ inputs.docker_pre != '' && (inputs.artifact_path == '' || steps.check_artifact_exists.outputs.exists == 'true') }}
+        if: ${{ inputs.docker_pre != '' && (inputs.artifact_path == '' || needs.check_build_artifact.outputs.exists == 'true') }}
         run: ${{ inputs.docker_pre }}
 
       - name: set up docker
-        if: ${{ inputs.artifact_path == '' || steps.check_artifact_exists.outputs.exists == 'true' }}
+        if: ${{ inputs.artifact_path == '' || needs.check_build_artifact.outputs.exists == 'true' }}
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: login
-        if: ${{ inputs.artifact_path == '' || steps.check_artifact_exists.outputs.exists == 'true' }}
+        if: ${{ inputs.artifact_path == '' || needs.check_build_artifact.outputs.exists == 'true' }}
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ${{ inputs.registry }}
@@ -219,7 +231,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: check if version tag already exists
-        if: ${{ env.DOCKER_VERSION_TAG != '' && (inputs.artifact_path == '' || steps.check_artifact_exists.outputs.exists == 'true') }}
+        if: ${{ env.DOCKER_VERSION_TAG != '' && (inputs.artifact_path == '' || needs.check_build_artifact.outputs.exists == 'true') }}
         env:
           REGISTRY: ${{ inputs.registry }}
           DOCKER_NAMESPACE: ${{ inputs.docker_namespace }}
@@ -232,7 +244,7 @@ jobs:
 
       - name: build and push image
         id: build_push
-        if: ${{ inputs.artifact_path == '' || steps.check_artifact_exists.outputs.exists == 'true' }}
+        if: ${{ inputs.artifact_path == '' || needs.check_build_artifact.outputs.exists == 'true' }}
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
