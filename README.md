@@ -40,7 +40,7 @@ jobs:
 ```
 
 **Important permissions:**
-- **`id-token: write` is REQUIRED for all workflows** - Currently used for npm and Rust Trusted Publishing (no NPM_TOKEN or CARGO_REGISTRY_TOKEN needed; PyPI publishing is parked), with plans to extend OIDC to other publishing workflows in the future
+- **`id-token: write` is REQUIRED for all workflows** - Currently used for npm and Rust Trusted Publishing (no NPM_TOKEN or CARGO_REGISTRY_TOKEN needed; PyPI publishing is parked) and for the SBOM attestation, with plans to extend OIDC to other publishing workflows in the future
 - **`security-events: write` is REQUIRED** - Enables SARIF uploads to GitHub Security tab for centralized vulnerability tracking
 - **`issues: write` is REQUIRED** - `security-scan-source.yml` has a job that can open an issue when a scheduled scan fails; the job needs this permission whatever the `open_failure_issue` input is set to, so a caller that does not grant it fails at startup
 - **`pull-requests: write` is REQUIRED** - `security-scan-source.yml` calls the npm audit auto-fix job, which needs this permission whatever `enable_npm_audit_autofix` or `tool` is set to, so a caller that does not grant it fails at startup
@@ -548,7 +548,7 @@ jobs:
   build_and_deploy:
     uses: tehw0lf/workflows/.github/workflows/build-test-publish.yml@main
     permissions:
-      id-token: write       # REQUIRED - Always needed for OIDC (npm/crates.io Trusted Publishing + future integrations)
+      id-token: write       # REQUIRED - Always needed for OIDC (npm/crates.io Trusted Publishing, SBOM attestation + future integrations)
       attestations: write   # Required by the build job (SBOM provenance attestation)
       actions: write        # Required for workflow management
       contents: write       # Required for GitHub releases
@@ -565,6 +565,7 @@ jobs:
 
 **`id-token: write`:**
 - Currently used for npm and Rust Trusted Publishing (no NPM_TOKEN or CARGO_REGISTRY_TOKEN needed!); PyPI publishing is parked
+- Currently used for the SBOM attestation of npm/yarn builds (`attest_sbom` job of `test-and-build.yml`)
 - Planned for future OIDC integrations with other publishing targets (Docker registries, etc.)
 - Due to GitHub Actions limitations, permissions cannot be conditionally granted in reusable workflows
 - Must be set at the top-level calling workflow, even if you're not publishing to npm or crates.io
@@ -851,7 +852,7 @@ jobs:
     name: external workflow
     uses: tehw0lf/workflows/.github/workflows/build-test-publish.yml@main
     permissions:
-      id-token: write       # REQUIRED - Always needed (npm Trusted Publishing + future OIDC)
+      id-token: write       # REQUIRED - Always needed (npm Trusted Publishing, SBOM attestation + future OIDC)
       attestations: write   # Required for SBOM provenance attestation (npm/yarn builds)
       actions: write        # Required for workflow management
       contents: write       # Required for GitHub releases
@@ -872,7 +873,7 @@ jobs:
 ```yaml
 uses: tehw0lf/workflows/.github/workflows/build-test-publish.yml@main
 permissions:
-  id-token: write       # REQUIRED - Always needed (npm Trusted Publishing + future OIDC)
+  id-token: write       # REQUIRED - Always needed (npm Trusted Publishing, SBOM attestation + future OIDC)
   attestations: write   # Required for SBOM provenance attestation (npm/yarn builds)
   contents: write       # Required for GitHub releases and git tags
   packages: write       # Required for Docker publishing to GHCR
@@ -884,6 +885,7 @@ with:
   tool: npm
   build_main: "run build"
   artifact_path: "dist"
+  library_path: "dist"
   docker_meta: '[{"name":"my-app","file":"Dockerfile"}]'
   docker_namespace: "mycompany"
   registry: "ghcr.io"
