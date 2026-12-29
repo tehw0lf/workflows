@@ -201,7 +201,8 @@ jobs:
                 }
                 if (version?.includes(':')) version = undefined;
                 packages[key] = { version };
-                const folder = /^file:(?!.*\.(?:tgz|tar|tar\.gz)$)(.+)/.exec(entry.version ?? '')?.[1];
+                const folder = /^file:(?!.*\.(?:tgz|tar|tar\.gz)$)(.+)/i
+                  .exec(entry.version ?? '')?.[1];
                 walk(entry.dependencies, `${folder ?? key}/`);
               }
             };
