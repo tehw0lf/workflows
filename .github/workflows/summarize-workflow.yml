@@ -44,6 +44,21 @@ on:
         description: "Result of crates.io publishing"
         required: true
         type: string
+      publish_docker_image_outcome:
+        description: "What the docker image job did: published or nothing-published"
+        required: false
+        default: ""
+        type: string
+      publish_npm_libraries_outcome:
+        description: "What the npm libraries job did: published, already-published or nothing-published"
+        required: false
+        default: ""
+        type: string
+      release_github_outcome:
+        description: "What the github release job did: published, already-published or nothing-published"
+        required: false
+        default: ""
+        type: string
       publish_crates_io_outcome:
         description: "What the crates.io job did: published, already-published or dry-run"
         required: false
@@ -86,6 +101,12 @@ jobs:
         id: summary
         env:
           SET_GIT_TAG_RESULT: ${{ inputs.set_git_tag_result }}
+          DOCKER_IMAGE_RESULT: ${{ inputs.publish_docker_image_result }}
+          DOCKER_IMAGE_OUTCOME: ${{ inputs.publish_docker_image_outcome }}
+          NPM_LIBRARIES_RESULT: ${{ inputs.publish_npm_libraries_result }}
+          NPM_LIBRARIES_OUTCOME: ${{ inputs.publish_npm_libraries_outcome }}
+          RELEASE_GITHUB_RESULT: ${{ inputs.release_github_result }}
+          RELEASE_GITHUB_OUTCOME: ${{ inputs.release_github_outcome }}
           PYTHON_LIBRARIES_RESULT: ${{ inputs.publish_python_libraries_result }}
           FIREFOX_EXTENSION_RESULT: ${{ inputs.publish_firefox_extension_result }}
           FIREFOX_EXTENSION_OUTCOME: ${{ inputs.publish_firefox_extension_outcome }}
@@ -140,11 +161,26 @@ jobs:
           add_job_row "Git Tag" "$SET_GIT_TAG_RESULT" "Success"
 
           # Publishing jobs (track artifacts)
-          result=$(add_job_row "Docker Images" "${{ inputs.publish_docker_image_result }}" "Published" "docker")
-          [[ -n "$result" ]] && artifacts+=("$result")
+          # A successful Docker, npm or release job may have published nothing.
+          # An empty or unknown outcome (a caller that does not pass it) keeps
+          # the plain row.
+          case "$DOCKER_IMAGE_OUTCOME" in
+            nothing-published)
+              add_job_row "Docker Images" "$DOCKER_IMAGE_RESULT" "Nothing published" >/dev/null ;;
+            *)
+              result=$(add_job_row "Docker Images" "$DOCKER_IMAGE_RESULT" "Published" "docker")
+              [[ -n "$result" ]] && artifacts+=("$result") ;;
+          esac
 
-          result=$(add_job_row "NPM Libraries" "${{ inputs.publish_npm_libraries_result }}" "Published" "npm")
-          [[ -n "$result" ]] && artifacts+=("$result")
+          case "$NPM_LIBRARIES_OUTCOME" in
+            already-published)
+              add_job_row "NPM Libraries" "$NPM_LIBRARIES_RESULT" "Already published" >/dev/null ;;
+            nothing-published)
+              add_job_row "NPM Libraries" "$NPM_LIBRARIES_RESULT" "Nothing published" >/dev/null ;;
+            *)
+              result=$(add_job_row "NPM Libraries" "$NPM_LIBRARIES_RESULT" "Published" "npm")
+              [[ -n "$result" ]] && artifacts+=("$result") ;;
+          esac
 
           # The PyPI upload is parked: the job only checks for the build artifact,
           # so a success is not a publication. The "Published" row and the
@@ -162,8 +198,15 @@ jobs:
               [[ -n "$result" ]] && artifacts+=("$result") ;;
           esac
 
-          result=$(add_job_row "GitHub Release" "${{ inputs.release_github_result }}" "Created" "github")
-          [[ -n "$result" ]] && artifacts+=("$result")
+          case "$RELEASE_GITHUB_OUTCOME" in
+            already-published)
+              add_job_row "GitHub Release" "$RELEASE_GITHUB_RESULT" "Already exists" >/dev/null ;;
+            nothing-published)
+              add_job_row "GitHub Release" "$RELEASE_GITHUB_RESULT" "Nothing published" >/dev/null ;;
+            *)
+              result=$(add_job_row "GitHub Release" "$RELEASE_GITHUB_RESULT" "Created" "github")
+              [[ -n "$result" ]] && artifacts+=("$result") ;;
+          esac
 
           # A dry run or an already published version succeeds too and is not a
           # new artifact. An empty or unknown outcome (a caller that does not
