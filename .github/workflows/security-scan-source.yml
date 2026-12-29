@@ -211,15 +211,27 @@ jobs:
       # regular open alerts and has no way to ever close them, so a finding that
       # was deliberately triaged with a nosemgrep comment would otherwise sit in
       # the Security tab forever.
-      - name: filter suppressed findings from semgrep SARIF
+      # semgrep writes paths relative to root_dir, code scanning reads them
+      # relative to the repository root, so they get the prefix here. Each
+      # subdirectory also gets its own category: with a shared one, several
+      # calls in a run would replace each other's results.
+      - name: prepare semgrep SARIF for upload
+        id: semgrep-sarif
         if: always()
         run: |
+          rel="$(realpath --relative-to="$GITHUB_WORKSPACE" .)"
+          prefix=""
+          if [ "$rel" != "." ]; then
+            prefix="$rel/"
+            echo "category=semgrep-$rel" >> "$GITHUB_OUTPUT"
+          fi
           if [ ! -s semgrep.sarif ] || ! jq empty semgrep.sarif 2>/dev/null; then
             echo "no valid SARIF to filter, skipping"
             exit 0
           fi
-          jq '(.runs[]? | select(has("results")).results) |=
-                map(select(.suppressions == null or .suppressions == []))' \
+          jq --arg prefix "$prefix" '(.runs[]? | select(has("results")).results) |=
+                map(select(.suppressions == null or .suppressions == []))
+              | (.. | objects | select(.uriBaseId? == "%SRCROOT%") | .uri) |= $prefix + .' \
             semgrep.sarif > semgrep.filtered.sarif
           mv semgrep.filtered.sarif semgrep.sarif
           echo "Findings uploaded: $(jq '[.runs[]?.results[]?] | length' semgrep.sarif)"
@@ -228,7 +240,8 @@ jobs:
         if: always()
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
-          sarif_file: semgrep.sarif
+          sarif_file: ${{ inputs.root_dir || '.' }}/semgrep.sarif
+          category: ${{ steps.semgrep-sarif.outputs.category }}
         continue-on-error: true
 
       # Layer 1b: Python-specific scanning
