@@ -188,7 +188,9 @@ jobs:
           // file: folder or workspace those start at the folder path, not at
           // node_modules/. An alias is stored there as "npm:<name>@<version>",
           // a file, git or tarball dependency as a URL, which counts as no
-          // version
+          // version. "requires" names what a copy needs; for a file: folder it
+          // is on the link's entry and recorded under the folder, from which
+          // Node.js resolves it
           const packagesOf = (lock) => {
             if (lock.packages) return lock.packages;
             const packages = {};
@@ -200,9 +202,14 @@ jobs:
                   version = version.slice(version.lastIndexOf('@') + 1);
                 }
                 if (version?.includes(':')) version = undefined;
-                packages[key] = { version };
                 const folder = /^file:(?!.*\.(?:tgz|tar|tar\.gz)$)(.*)/i
                   .exec(entry.version ?? '')?.[1];
+                packages[key] = { version,
+                  dependencies:
+                    folder === undefined ? entry.requires : undefined };
+                if (folder !== undefined && entry.requires) {
+                  packages[folder] = { dependencies: entry.requires };
+                }
                 // "file:" alone is the project root itself
                 walk(entry.dependencies,
                   folder === '' ? '' : `${folder ?? key}/`);
@@ -217,13 +224,62 @@ jobs:
           const after = packagesOf(JSON.parse(
             fs.readFileSync('package-lock.json', 'utf8')));
 
-          // only dependencies: the root and workspace folders have no
-          // node_modules/ segment. Added entries have no "from" and are dropped
-          // by the filter below, removed ones are not visited
-          const changes = {};
-          for (const [key, entry] of Object.entries(after)) {
-            if (!/(^|\/)node_modules\//.test(key)) continue;
-            changes[key] = { from: before[key]?.version, to: entry.version };
+          const installed = /(^|\/)node_modules\//;
+          const dependencyFields = ['dependencies', 'devDependencies',
+            'optionalDependencies', 'peerDependencies'];
+
+          const dependencyNames = (entry) => dependencyFields.flatMap(
+            (field) => Object.keys(entry[field] ?? {}));
+
+          // the key of the copy that "name" resolves to from the folder "from",
+          // searching the node_modules folders upwards as Node.js does
+          const resolve = (packages, from, name) => {
+            // a folder outside the project does not reach its node_modules/
+            const stop = /^\.\.(\/|$)/.test(from) ? 1 : 0;
+            const parts = from ? from.split('/') : [];
+            for (let i = parts.length; i >= stop; i--) {
+              if (parts[i - 1] === 'node_modules') continue;
+              const candidate =
+                [...parts.slice(0, i), 'node_modules', name].join('/');
+              if (packages[candidate]) return candidate;
+            }
+          };
+
+          // npm audit fix can move a copy. To find where its users went, both
+          // lockfiles are walked together: from every key they share, along the
+          // dependencies that the old and the new entry both name. movedTo maps
+          // an old copy to the copies its users resolve to after the fix
+          const movedTo = {};
+          const queue = Object.keys(before)
+            .filter((key) => after[key]).map((key) => [key, key]);
+          const seen = new Set();
+          for (const [oldKey, newKey] of queue) {
+            const stillNamed = dependencyNames(after[newKey]);
+            for (const name of dependencyNames(before[oldKey])) {
+              if (!stillNamed.includes(name)) continue;
+              const from = resolve(before, oldKey, name);
+              const to = resolve(after, newKey, name);
+              const pair = `${from}\n${to}`;
+              if (!from || !to || seen.has(pair)) continue;
+              seen.add(pair);
+              (movedTo[from] ??= []).push(to);
+              queue.push([from, to]);
+            }
+          }
+
+          // rows of the old copies, under their old path, which is also what
+          // the audit before the fix names. A key that still exists is compared
+          // with itself; a key that is gone gets one row per version its users
+          // resolve to, and none when no user that could be followed resolves
+          // the name. Only dependencies: the root and workspace folders have no
+          // node_modules/ segment, and added packages have no old copy
+          const changes = [];
+          for (const [key, entry] of Object.entries(before)) {
+            if (!installed.test(key)) continue;
+            const targets = after[key] ? [key] : movedTo[key] ?? [];
+            for (const to of new Set(targets.map((t) => after[t].version))) {
+              changes.push([key, { from: entry.version, to }]);
+            }
           }
 
           let severityMap = {};
@@ -237,7 +293,7 @@ jobs:
             }
           } catch {}
 
-          const result = Object.entries(changes)
+          const result = changes
             .filter(([, v]) => v.from && v.to && v.from !== v.to)
             .map(([key, v]) => ({
               name:     key.replace(/^node_modules\//, ''),
