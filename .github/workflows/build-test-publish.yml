@@ -459,6 +459,7 @@ jobs:
     if: ${{ always() }}
     needs:
       [
+        lint,
         test_and_build,
         security_scan_source,
         security_scan_artifacts,
@@ -474,6 +475,7 @@ jobs:
       ]
     uses: ./.github/workflows/summarize-workflow.yml
     with:
+      lint_result: ${{ needs.lint.result }}
       test_and_build_result: ${{ needs.test_and_build.result }}
       security_scan_source_result: ${{ needs.security_scan_source.result }}
       security_scan_artifacts_result: ${{ needs.security_scan_artifacts.result }}
