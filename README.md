@@ -40,7 +40,7 @@ jobs:
 ```
 
 **Important permissions:**
-- **`id-token: write` is REQUIRED for all workflows** - Currently used for npm, Python, and Rust Trusted Publishing (no NPM_TOKEN, UV_TOKEN, or CARGO_REGISTRY_TOKEN needed!), with plans to extend OIDC to other publishing workflows in the future
+- **`id-token: write` is REQUIRED for all workflows** - Currently used for npm and Rust Trusted Publishing (no NPM_TOKEN or CARGO_REGISTRY_TOKEN needed; PyPI publishing is parked), with plans to extend OIDC to other publishing workflows in the future
 - **`security-events: write` is REQUIRED** - Enables SARIF uploads to GitHub Security tab for centralized vulnerability tracking
 - **`issues: write` is REQUIRED** - `security-scan-source.yml` has a job that can open an issue when a scheduled scan fails; the job needs this permission whatever the `open_failure_issue` input is set to, so a caller that does not grant it fails at startup
 - **`pull-requests: write` is REQUIRED** - `security-scan-source.yml` calls the npm audit auto-fix job, which needs this permission whatever `enable_npm_audit_autofix` or `tool` is set to, so a caller that does not grant it fails at startup
@@ -57,7 +57,7 @@ The main orchestrator workflow that handles the complete CI/CD pipeline.
 - ✅ Multi-language support (Node.js, Python, Rust, Go, Java, Gradle, Maven, Lua, Bash)
 - ✅ **Triple-layer security scanning** (pre-build source + post-build artifacts + post-publish verification)
 - ✅ Automated testing and building
-- ✅ Multi-platform publishing (Docker, npm, PyPI, crates.io, Maven Central, Firefox and Thunderbird add-ons)
+- ✅ Multi-platform publishing (Docker, npm, PyPI (upload parked), crates.io, Maven Central, Firefox and Thunderbird add-ons)
 - ✅ Conditional deployment based on branch and inputs
 
 **Required Inputs:**
@@ -349,11 +349,11 @@ Resolve the plugin from Maven Central (`pluginManagement { repositories { mavenC
 the Plugin Portal's marker stops at 0.13.0.
 ### 8. Firefox Extension (`publish-firefox-extension.yml`)
 
-Publishes Firefox browser extensions to Mozilla Add-ons.
+Publishes Firefox extensions to Mozilla Add-ons (AMO) and Thunderbird extensions to Thunderbird Add-ons (ATN).
 
 **Features:**
 - ✅ Automated packaging (XPI creation)
-- ✅ AMO (addons.mozilla.org) publishing
+- ✅ AMO (addons.mozilla.org) and ATN (addons.thunderbird.net) publishing, chosen with `api_url_prefix`
 - ✅ Skips the submission with a warning when the manifest version already exists at the store (on AMO also while it is still in review); a failed check falls back to submitting
 - ✅ Reports `outcome` (`published` or `already-published`); the workflow summary shows "Already published" for a skipped submission and does not list it as a new artifact
 - ✅ Timeout protection (15 minutes)
@@ -481,7 +481,7 @@ with:
 1. **Pre-build** (security-scan-source.yml): Scan code & dependencies → Prevent vulnerable builds
 2. **Build** (test-and-build.yml): Create artifacts
 3. **Pre-publish** (security-scan-artifacts.yml): Scan filesystem artifacts → Block vulnerable publishes
-4. **Publish**: Docker images, npm packages, PyPI packages, etc.
+4. **Publish**: Docker images, npm packages, crates, etc. (the PyPI upload is parked)
 5. **Post-publish** (post-publish-verification.yml): Verify published Docker images → Detect supply chain attacks ✅
 
 ### 14. npm Audit Auto-Fix (`npm-audit-autofix.yml`)
@@ -539,7 +539,7 @@ jobs:
   build_and_deploy:
     uses: tehw0lf/workflows/.github/workflows/build-test-publish.yml@main
     permissions:
-      id-token: write       # REQUIRED - Always needed for OIDC (npm/Python Trusted Publishing + future integrations)
+      id-token: write       # REQUIRED - Always needed for OIDC (npm/crates.io Trusted Publishing + future integrations)
       attestations: write   # Required by the build job (SBOM provenance attestation)
       actions: write        # Required for workflow management
       contents: write       # Required for GitHub releases
@@ -555,10 +555,10 @@ jobs:
 **Why are these permissions always required?**
 
 **`id-token: write`:**
-- Currently used for npm, Python, and Rust Trusted Publishing (no NPM_TOKEN, UV_TOKEN, or CARGO_REGISTRY_TOKEN needed!)
+- Currently used for npm and Rust Trusted Publishing (no NPM_TOKEN or CARGO_REGISTRY_TOKEN needed!); PyPI publishing is parked
 - Planned for future OIDC integrations with other publishing targets (Docker registries, etc.)
 - Due to GitHub Actions limitations, permissions cannot be conditionally granted in reusable workflows
-- Must be set at the top-level calling workflow, even if you're not publishing to npm, PyPI, or crates.io
+- Must be set at the top-level calling workflow, even if you're not publishing to npm or crates.io
 
 **`attestations: write`:**
 - Required by the `attest_sbom` job, which attests SBOM provenance with Sigstore.
@@ -883,7 +883,7 @@ with:
 ```yaml
 uses: tehw0lf/workflows/.github/workflows/build-test-publish.yml@main
 permissions:
-  id-token: write       # REQUIRED - Always needed (Python Trusted Publishing)
+  id-token: write       # REQUIRED - Always needed (PyPI upload is parked)
   attestations: write   # Required by the build job (SBOM provenance attestation)
   contents: write       # Required for GitHub releases and git tags
   security-events: write # Required for security scanning (SARIF uploads)
@@ -1034,6 +1034,13 @@ graph TD
     G --> P
     C --> O
     O --> J
+    D --> J
+    E --> J
+    F --> J
+    H --> J
+    K --> J
+    P --> J
+    M --> R[npm-audit-autofix.yml]
 
     C --> I[External: check-artifact + download-artifact]
     D --> I
@@ -1041,6 +1048,8 @@ graph TD
     H --> I
     K --> I
     N --> I
+    B --> S[External: download-artifact]
+    M --> S
 ```
 
 **Execution order:**
