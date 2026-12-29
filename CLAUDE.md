@@ -178,7 +178,7 @@ branch and open the PR, and a caller that grants less fails at startup.
 Scans **build artifacts** before publishing:
 - **Trivy**: Comprehensive filesystem scanner for packages and dependencies
 - **Grype**: Alternative vulnerability scanner for redundancy
-- Scans filesystem artifacts from `artifact_path`
+- Scans filesystem artifacts from `artifact_path`; the filesystem scans are skipped when `artifact_path` is set and the `build` artifact is missing, and a failed download of an existing artifact fails the job instead
 - With `docker_meta`, runs `docker_pre` in `root_dir` (on every event), then builds each image for `linux/amd64` and scans it with Trivy, so the scan and the publish job build from the same prepared files; a non-zero exit of `docker_pre` fails the scan and blocks all publish jobs, and `DOCKER_VERSION_TAG` is set in the publish job only. As in the publish job, the Docker scan is skipped when `artifact_path` is set and the `build` artifact is missing; a failed download of an existing artifact fails the scan instead
 - Generates security summary tables in workflow output
 - Acts as security gate before publishing
