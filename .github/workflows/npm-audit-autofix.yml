@@ -184,9 +184,11 @@ jobs:
           // execSync's default buffer of 1 MiB
 
           // a lockfileVersion 1 file has no "packages" map, only the nested
-          // "dependencies" tree, which is flattened to the same keys. An alias
-          // is stored there as "npm:<name>@<version>", a file, git or tarball
-          // dependency as a URL, which counts as no version
+          // "dependencies" tree, which is flattened to the same keys. Below a
+          // file: folder or workspace those start at the folder path, not at
+          // node_modules/. An alias is stored there as "npm:<name>@<version>",
+          // a file, git or tarball dependency as a URL, which counts as no
+          // version
           const packagesOf = (lock) => {
             if (lock.packages) return lock.packages;
             const packages = {};
@@ -199,7 +201,8 @@ jobs:
                 }
                 if (version?.includes(':')) version = undefined;
                 packages[key] = { version };
-                walk(entry.dependencies, `${key}/`);
+                const folder = /^file:(?!.*\.(?:tgz|tar|tar\.gz)$)(.+)/.exec(entry.version ?? '')?.[1];
+                walk(entry.dependencies, `${folder ?? key}/`);
               }
             };
             walk(lock.dependencies, '');
