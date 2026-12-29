@@ -24,7 +24,7 @@ jobs:
       packages: write       # Required for Docker/GHCR publishing
       security-events: write # Required for security scanning (SARIF uploads)
       issues: write         # Required by security-scan-source.yml (scan failure issue); see "Why are these permissions always required?"
-      id-token: write       # REQUIRED - Always needed (currently for npm Trusted Publishing, planned for future OIDC integrations)
+      id-token: write       # REQUIRED - Always needed (currently for npm and crates.io Trusted Publishing, planned for future OIDC integrations)
       attestations: write   # Required for SBOM provenance attestation (npm/yarn builds)
       pull-requests: write  # Required (npm audit auto-fix job of security-scan-source.yml)
     with:
@@ -472,7 +472,7 @@ with:
 
 **Features:**
 - ✅ **Trivy**: Scans published Docker images pulled from registry
-- ✅ **GHCR Authentication**: Uses GitHub OIDC token for registry access
+- ✅ **GHCR Authentication**: Logs in with the workflow's `GITHUB_TOKEN` (`github.token`)
 - ✅ **Supply chain verification**: Detects post-build tampering or vulnerabilities
 - ✅ **Multi-image support**: Scans all published Docker images
 - ✅ **SARIF uploads**: Results appear in GitHub Security tab
@@ -762,7 +762,7 @@ Security gate before publishing:
 #### Layer 3: Post-Publish Verification
 Verifies published Docker images:
 - ✅ **Trivy**: Scans published Docker images from registry
-  - Authenticates to GHCR using GitHub OIDC token
+  - Logs in to GHCR with the workflow's `GITHUB_TOKEN` (`github.token`)
   - Pulls and scans actual deployed images
   - Detects post-build supply chain attacks
 - ✅ **SARIF uploads**: Results appear in GitHub Security tab

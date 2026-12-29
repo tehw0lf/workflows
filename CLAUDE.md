@@ -186,7 +186,7 @@ Scans **build artifacts** before publishing:
 #### Layer 3: Post-Publish Verification (`post-publish-verification.yml`)
 Verifies **published Docker images** after deployment:
 - **Trivy**: Scans published Docker images pulled from registry
-- Authenticates to GHCR using GitHub OIDC token
+- Logs in to GHCR with the workflow's `GITHUB_TOKEN` (`github.token`)
 - Runs after `publish_docker_image` job completes
 - Scans actual published images to detect post-build supply chain attacks
 - Uploads SARIF reports to GitHub Security tab
