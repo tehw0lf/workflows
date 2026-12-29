@@ -91,7 +91,7 @@ _Docker publishing_
 
 | Input | Default | Description |
 |---|---|---|
-| `docker_meta` | `""` | JSON array: `[{"name":"image","file":"Dockerfile"}]` |
+| `docker_meta` | `""` | JSON array: `[{"name":"image","file":"Dockerfile"}]`. `file` is relative to the repository root, not to `root_dir`; the build context is the repository root |
 | `docker_namespace` | `tehw0lf` | Docker namespace |
 | `registry` | `ghcr.io` | Target registry |
 | `platforms` | `linux/amd64,linux/arm64` | Comma-separated build platforms |
