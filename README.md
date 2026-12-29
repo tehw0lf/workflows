@@ -460,7 +460,7 @@ with:
 **Features:**
 - ✅ **Trivy**: Comprehensive filesystem scanner for packages and dependencies
 - ✅ **Grype**: Alternative vulnerability scanner for redundancy
-- ✅ **Filesystem scanning**: Scans artifacts from `artifact_path`
+- ✅ **Filesystem scanning**: Scans artifacts from `artifact_path`. The filesystem scans are skipped when the `build` artifact is missing; a failed download of an existing artifact fails the job instead
 - ✅ **Docker scan**: With `docker_meta`, runs `docker_pre` (see [§3](#3-docker-publishing-publish-docker-imageyml)), then builds each image for `linux/amd64` and scans it with Trivy. As in the publish job, the Docker scan is skipped when `artifact_path` is set and the `build` artifact is missing; a failed download of an existing artifact fails the scan instead
 - ✅ **Security summary tables**: Visual vulnerability reports in workflow output
 - ✅ **Security gate**: Blocks publishing of vulnerable artifacts
