@@ -110,7 +110,7 @@ _Python, Rust, Firefox, GitHub releases_
 
 | Input | Default | Description |
 |---|---|---|
-| `publish_python_libraries` | `false` | Validate build + tag for PyPI release (requires `tool: uv`; upload is parked, see §5) |
+| `publish_python_libraries` | `false` | After the tag step, check that the `build` artifact exists when `artifact_path` is set (requires `tool: uv`; upload is parked, see §5) |
 | `java_version` | `25` | JDK major version (Temurin) for `tool: ./gradlew` or `mvn`. JDK 25 needs Gradle 9.1+; with an older wrapper pass `java_version: "21"` |
 | `go_version` | `""` | Go version for `tool: go`; empty reads it from `go.mod` |
 | `rust_version` | `stable` | Rust toolchain version |
@@ -172,10 +172,10 @@ run that dies at startup.
 non-empty, in addition to requiring a `push` event: `docker_meta` (Docker),
 `library_path` (npm), `xpi_path` (Firefox/Thunderbird),
 `artifact_path` **and** `publish_github_release: true` (GitHub release),
-`tool: uv` **plus** `publish_python_libraries: true` (PyPI, which tags rather
-than uploads — see §5), `tool: cargo` alone (crates.io), and
-`publish_maven_central: true` (Maven Central). Setting `libraries`
-without `library_path` silently publishes nothing.
+`tool: uv` **plus** `publish_python_libraries: true` (PyPI, which only checks
+the build artifact and does not upload — see §5), `tool: cargo` alone
+(crates.io), and `publish_maven_central: true` (Maven Central). Setting
+`libraries` without `library_path` silently publishes nothing.
 
 ### 2. Test and Build (`test-and-build.yml`)
 
@@ -235,18 +235,32 @@ Publishes Node.js libraries to npm registry using **Trusted Publishing** (Proven
 > PyPI supports this, so leave `publish_python_libraries` wired up in callers
 > that will want it.
 
-**What it does today:** validates that the `build` artifact exists, acting as a
-gate in front of `set-git-tag.yml`, which tags the release. Publishing then
-happens in *your* repository: add a workflow triggered on tag push that runs
-`uv publish` directly, so the publish is not routed through a reusable workflow.
+**What it does today:** validates that the `build` artifact exists when
+`artifact_path` is set. It runs after `set-git-tag.yml`, so a failing check does
+not prevent the tag. The tag does not depend on `publish_python_libraries`
+either: `set-git-tag.yml` runs on every push whose build and artifact scan
+succeed, and tags the project version (see [§9](#9-github-releases-release-githubyml))
+when it finds one and that tag does not exist yet. Publishing then happens in
+*your* repository: add a workflow of its own that runs `uv publish` directly, so
+the publish is not routed through a reusable workflow.
 
-So `publish_python_libraries: true` gives you a validated build and a version
-tag — not a PyPI upload. The job passing does **not** mean a release was
+Trigger that workflow with `workflow_run` (`types: [completed]`) on the workflow
+that calls the orchestrator, limited to your default branch (`branches`), and run
+its job only when `github.event.workflow_run.conclusion` is `success` and
+`github.event.workflow_run.event` is `push`. Check out
+`github.event.workflow_run.head_sha`, because the checkout otherwise takes the
+head of the default branch. This trigger also fires after a push that did not
+change the version, so the workflow has to skip a version that is already on
+PyPI. A trigger on tag push works only when the tag is pushed with other
+credentials than the pipeline's: `set-git-tag.yml` pushes it with the default
+`GITHUB_TOKEN`, which starts no workflow run.
+
+So `publish_python_libraries: true` adds a check of the build artifact after the
+tag step — not a PyPI upload. The job passing does **not** mean a release was
 published.
 
 **Features:**
 - ✅ Explicit artifact validation with clear error messages
-- ✅ Feeds the tag job that triggers your repo's own publishing workflow
 - ✅ Timeout protection (15 minutes)
 - ⏸️ Trusted Publishing — parked upstream, see the note above
 
@@ -379,8 +393,10 @@ component, so that each component gets its own tags: `tag_prefix: server-` gives
 `server-v1.5.0`. Allowed characters are `A-Z a-z 0-9 . _ / -` (ASCII only), the prefix must not
 start with `-`, and the resulting tag must be a valid git tag name, otherwise the
 run fails. Docker image version
-tags stay `v<version>`. A tag-triggered workflow in your repository (the Python
-publishing flow in §5) has to match the prefixed tag.
+tags stay `v<version>`. A workflow in your repository that is triggered on tag
+push has to match the prefixed tag; it starts only for a tag pushed with other
+credentials than the pipeline's (see
+[§5](#5-python-libraries-publish-python-librariesyml)).
 
 One release, many assets: `artifact_path` attaches everything in the directory to
 the single release, so a repo producing three client-specific ZIPs needs one
@@ -581,7 +597,7 @@ GITHUB_TOKEN: # Auto-provided by GitHub
 # Requires: id-token: write permission (see above)
 
 # For Python publishing - NO UV_TOKEN NEEDED!
-# Upload step is currently parked (see §5); the job tags instead
+# Upload step is currently parked (see §5); the job only checks the build artifact
 # Requires: id-token: write permission (see above)
 
 # For Rust/Cargo publishing - NO CARGO_REGISTRY_TOKEN NEEDED!
