@@ -210,7 +210,7 @@ Publishes Docker images to container registries.
 - ✅ Input validation for security
 - ✅ Matrix builds for multiple images with fail-fast: false
 - ✅ Tags the image `v<version>` besides `latest`, read from the same sources as the git tag (see [§9](#9-github-releases-release-githubyml)); a git ref name that starts with `vX.Y.Z` is the last resort. Only `latest` is published when no version is found, when `v<version>` is not a valid Docker tag (e.g. it contains `+`), or when the version tag already exists in the registry (it is not overwritten). The job fails for `tool: npm` / `yarn` without `package.json`, a `package.json` it reads from which `jq` cannot read `version`, and a version that contains a control character
-- ✅ Reports `outcome` (`published` or `nothing-published`, the latter when `artifact_path` is set and the `build` artifact is missing); the workflow summary then shows "Nothing published" and does not list the run as a new artifact
+- ✅ Reports `outcome` (`published` or `nothing-published`, the latter when `artifact_path` is set and the `build` artifact is missing); the workflow summary then shows "Nothing published" and does not list the run as a new artifact. A failed download of an existing artifact fails the job instead
 - ✅ Timeout protection (30 minutes)
 
 **`docker_pre`:** the command runs in `root_dir` before the images are built, both in the Docker scan before publishing ([§12](#12-security-scan-artifacts-security-scan-artifactsyml)) and in the publish job, so both build from the same prepared files.
@@ -218,7 +218,7 @@ Publishes Docker images to container registries.
 - It also runs on pull requests and other non-push events, because the scan does; keep it free of effects outside the workspace (an upload, a notification).
 - A non-zero exit fails the job, and in the scan that blocks all publish jobs. A script that ends with `[ -d dir ] && command` exits 1 when `dir` is missing; where that is not an error, write `if [ -d dir ]; then command; fi`.
 - `DOCKER_VERSION_TAG` is available in the publish job only, not in the scan.
-- It is skipped when `artifact_path` is set and the `build` artifact is missing.
+- It is skipped when `artifact_path` is set and the `build` artifact is missing; a failed download of an existing artifact fails the job instead.
 
 ### 4. NPM Libraries (`publish-npm-libraries.yml`)
 
@@ -230,7 +230,7 @@ Publishes Node.js libraries to npm registry using **Trusted Publishing** (Proven
 - ✅ Multi-library support
 - ✅ Security: Input sanitization and validation
 - ✅ Dry-run validation (catches errors before publish)
-- ✅ Reports `outcome` (`published`, `already-published` or `nothing-published`); the workflow summary shows "Already published" or "Nothing published" and does not list such a run as a new artifact
+- ✅ Reports `outcome` (`published`, `already-published` or `nothing-published`); the workflow summary shows "Already published" or "Nothing published" and does not list such a run as a new artifact. A missing `build` artifact is one reason for `nothing-published`; a failed download of an existing artifact fails the job instead
 - ✅ Timeout protection (20 minutes)
 
 **Important:** Requires `id-token: write` permission instead of NPM_TOKEN secret
@@ -373,7 +373,7 @@ Creates GitHub releases with artifacts.
 - ✅ Automatic version detection
 - ✅ Configurable release tags
 - ✅ Artifact attachment
-- ✅ Reports `outcome` (`published`, `already-published` or `nothing-published`); the workflow summary shows "Already exists" or "Nothing published" and does not list such a run as a new artifact
+- ✅ Reports `outcome` (`published`, `already-published` or `nothing-published`); the workflow summary shows "Already exists" or "Nothing published" and does not list such a run as a new artifact. `nothing-published` means the `build` artifact is missing; a failed download of an existing artifact fails the job instead
 - ✅ Timeout protection (10 minutes)
 
 The tag comes from whichever version source the repo has, checked in this order

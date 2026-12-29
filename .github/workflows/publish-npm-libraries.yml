@@ -53,7 +53,7 @@ jobs:
       packages: read
       id-token: write
     outputs:
-      outcome: ${{ steps.check_artifact_exists.outputs.exists != 'true' && 'nothing-published' || steps.publish_multiple.outputs.outcome || steps.publish_single.outputs.outcome || '' }}
+      outcome: ${{ steps.confirm_missing.outcome == 'success' && 'nothing-published' || steps.publish_multiple.outputs.outcome || steps.publish_single.outputs.outcome || '' }}
     defaults:
       run:
         working-directory: ${{ inputs.root_dir }}
@@ -69,6 +69,33 @@ jobs:
         id: check_artifact_exists
         with:
           name: build
+
+      # The check above reports false for any failed download, not only for a
+      # missing artifact, and a failed download must not skip the publishing in
+      # a green run. A pattern without a match downloads nothing and succeeds,
+      # while a failed download fails the step.
+      - name: download build artifact to confirm it is missing
+        if: ${{ steps.check_artifact_exists.outputs.exists != 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: build
+          merge-multiple: true
+          path: ${{ runner.temp }}/confirm-missing-build
+
+      - name: confirm the build artifact is missing
+        id: confirm_missing
+        if: ${{ steps.check_artifact_exists.outputs.exists != 'true' }}
+        env:
+          CONFIRM_DIR: ${{ runner.temp }}/confirm-missing-build
+        run: |
+          if [ -d "$CONFIRM_DIR" ]; then
+            found="$(find "$CONFIRM_DIR" -type f -print -quit)"
+            if [ -n "$found" ]; then
+              echo "::error::[NPM] The build artifact exists, but the existence check could not download it. Re-run the job."
+              exit 1
+            fi
+          fi
+          echo "::notice::[NPM] Nothing is published because the build artifact is missing."
 
       - name: download build artifact
         if: ${{ inputs.artifact_path != '' && steps.check_artifact_exists.outputs.exists == 'true' }}
