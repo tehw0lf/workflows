@@ -186,7 +186,7 @@ Core workflow for testing and building applications.
 - ✅ Multi-language toolchain setup
 - ✅ Nx monorepo support
 - ✅ Playwright E2E testing (supports .ts, .js, and .mjs config variants)
-- ✅ Descriptive artifact upload suffixes for clarity
+- ✅ Build output uploaded as the artifact `build` for downstream workflows when `artifact_path` is set
 - ✅ Configurable timeouts (45 minutes)
 - ✅ Optional CSP script hash check (`csp_index_html` + `csp_header_file`)
 
