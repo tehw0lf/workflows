@@ -188,8 +188,8 @@ jobs:
             fs.readFileSync('package-lock.json', 'utf8')).packages ?? {};
 
           // only dependencies: the root and workspace folders have no
-          // node_modules/ segment. Entries missing on one side are dropped by
-          // the filter below
+          // node_modules/ segment. Added entries have no "from" and are dropped
+          // by the filter below, removed ones are not visited
           const changes = {};
           for (const [key, entry] of Object.entries(after)) {
             if (!/(^|\/)node_modules\//.test(key)) continue;
