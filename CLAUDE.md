@@ -190,7 +190,7 @@ Verifies **published Docker images** after deployment:
 - Runs after `publish_docker_image` job completes
 - Scans actual published images to detect post-build supply chain attacks
 - Uploads SARIF reports to GitHub Security tab
-- Only runs when `docker_meta` is provided and publishing is enabled
+- Only runs when `docker_meta` is provided and publishing is enabled, and the Docker job's `outcome` is not `nothing-published`
 
 **Configuration:**
 ```yaml

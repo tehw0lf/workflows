@@ -476,6 +476,7 @@ with:
 - ✅ **Supply chain verification**: Detects post-build tampering or vulnerabilities
 - ✅ **Multi-image support**: Scans all published Docker images
 - ✅ **SARIF uploads**: Results appear in GitHub Security tab
+- ✅ **Skipped without a push**: `build-test-publish.yml` skips the verification when the Docker job published nothing (`outcome` is `nothing-published`), and the summary shows "Skipped"
 - ✅ Timeout protection (20 minutes)
 
 **Configuration:**
@@ -766,6 +767,7 @@ Verifies published Docker images:
   - Detects post-build supply chain attacks
 - ✅ **SARIF uploads**: Results appear in GitHub Security tab
 - ✅ **Multi-image support**: Scans all published Docker images
+- ✅ **Skipped without a push**: not run by `build-test-publish.yml` when the Docker job published nothing
 
 #### Configuration
 ```yaml
