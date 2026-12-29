@@ -201,9 +201,11 @@ jobs:
                 }
                 if (version?.includes(':')) version = undefined;
                 packages[key] = { version };
-                const folder = /^file:(?!.*\.(?:tgz|tar|tar\.gz)$)(.+)/i
+                const folder = /^file:(?!.*\.(?:tgz|tar|tar\.gz)$)(.*)/i
                   .exec(entry.version ?? '')?.[1];
-                walk(entry.dependencies, `${folder ?? key}/`);
+                // "file:" alone is the project root itself
+                walk(entry.dependencies,
+                  folder === '' ? '' : `${folder ?? key}/`);
               }
             };
             walk(lock.dependencies, '');
