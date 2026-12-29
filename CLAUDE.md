@@ -130,7 +130,7 @@ automatically from `security-scan-source.yml`:
 
 | | `branch` | `scheduled` |
 |---|---|---|
-| Trigger | any PR branch in this repo (Dependabot **and** feature branches) | `schedule` or `workflow_dispatch` |
+| Trigger | any PR branch in this repo (Dependabot **and** feature branches) except `audit-fix/` branches | `schedule` or `workflow_dispatch` |
 | PR base | the triggering branch | default branch (or `audit_fix_base_branch`) |
 | Fix branch | `audit-fix/<branch>-<sha>` (without a leading `dependabot/`; one per push) | `audit-fix/scheduled` (reused) |
 | Existing PR | new PR each time | updated in place, branch is force-pushed |

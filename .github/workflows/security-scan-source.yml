@@ -61,7 +61,7 @@ on:
       enable_npm_audit_autofix:
         description:
           "run npm audit fix and open a PR when npm audit fails (any PR branch
-          in this repo, plus scheduled/manual runs)"
+          in this repo except audit-fix/ branches, plus scheduled/manual runs)"
         default: true
         required: false
         type: boolean
@@ -404,8 +404,9 @@ jobs:
   branch-audit-fix:
     needs: scan_source
     # any PR branch in this repo - Dependabot and regular feature branches
-    # alike. Forks are excluded: their GITHUB_TOKEN is read-only, so the push
-    # would fail, and pushing into a fork is not something we want anyway.
+    # alike - except the audit-fix/ branches. Forks are excluded: their
+    # GITHUB_TOKEN is read-only, so the push would fail, and pushing into a
+    # fork is not something we want anyway.
     if: |
       always()
       && inputs.enable_npm_audit_autofix
@@ -424,8 +425,9 @@ jobs:
 
   scheduled-audit-fix:
     needs: scan_source
-    # scheduled/manual runs have no PR branch: fix against the default branch
-    # so the resulting PR can be merged directly
+    # scheduled/manual runs have no PR branch: fix against audit_fix_base_branch
+    # or, when that is empty, the default branch, so the resulting PR can be
+    # merged directly
     if: |
       always()
       && inputs.enable_npm_audit_autofix
