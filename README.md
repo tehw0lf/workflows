@@ -57,7 +57,7 @@ The main orchestrator workflow that handles the complete CI/CD pipeline.
 - ✅ Multi-language support (Node.js, Python, Rust, Go, Java, Gradle, Maven, Lua, Bash)
 - ✅ **Triple-layer security scanning** (pre-build source + post-build artifacts + post-publish verification)
 - ✅ Automated testing and building
-- ✅ Multi-platform publishing (Docker, npm, PyPI, crates.io, Maven Central, Firefox)
+- ✅ Multi-platform publishing (Docker, npm, PyPI, crates.io, Maven Central, Firefox and Thunderbird add-ons)
 - ✅ Conditional deployment based on branch and inputs
 
 **Required Inputs:**
