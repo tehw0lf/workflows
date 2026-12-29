@@ -49,7 +49,7 @@ Core workflow that:
 - Implements comprehensive caching for dependencies across all tools (tool-specific cache keys)
 - Supports Nx monorepos with SHA optimization
 - Handles Playwright E2E testing automatically (supports .ts, .js, and .mjs config variants)
-- Creates build artifacts for downstream workflows with descriptive suffixes
+- Uploads the build output as the artifact `build` for downstream workflows when `artifact_path` is set (see Artifact Management)
 
 ### Publishing Workflows
 Each specialized for different targets:
@@ -584,7 +584,7 @@ manager** — otherwise the pin is invisible to both bots and will go stale.
 
 ### Recent Optimizations (Phase 1-8)
 Key improvements made to the workflow suite:
-1. **Artifact clarity**: Added descriptive suffixes to artifact uploads
+1. **Artifact clarity**: Added descriptive suffixes to the names of the artifact upload steps
 2. **Output cleanup**: Removed unused workflow outputs
 3. **Validation**: Added explicit artifact validation in Python workflow
 4. **Resilience**: Added fail-fast: false to Docker matrix builds
@@ -598,7 +598,7 @@ Key improvements made to the workflow suite:
 
 ### Known Correct Patterns (Do Not Change)
 These patterns are intentionally designed and verified as correct:
-- Docker/Python workflows use artifact path without root_dir prefix
+- Docker, crates.io, GitHub release and `security-scan-artifacts.yml` download the build artifact to `artifact_path` without the `root_dir` prefix
 - NPM workflow uses root_dir prefix (required for Nx monorepos)
 - Tool-specific caching already optimized with ${{ inputs.tool }} in cache keys
 - npm dry-run serves validation purpose (catches errors before publish)
