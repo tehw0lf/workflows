@@ -524,7 +524,10 @@ The workflows dynamically adapt based on `tool` parameter:
 `artifact_path` is set. The publishing workflows do not handle it the same way:
 some check for it with `softwareforgood/check-artifact-v4-existence`, some of
 those download it with `actions/download-artifact`, and a missing artifact skips
-steps in one and fails the job in another.
+steps in one and fails the job in another. The check reports `false` for a
+failed download as well, so `publish-docker-image.yml`,
+`publish-npm-libraries.yml` and `release-github.yml` confirm that the artifact is
+really missing and fail the job when an existing artifact cannot be downloaded.
 
 | Workflow | Checks | Downloads | `artifact_path` set, artifact missing | `artifact_path` empty |
 |---|---|---|---|---|
