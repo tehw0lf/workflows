@@ -180,15 +180,16 @@ jobs:
 
           // compare the parsed lockfiles: in a text diff a version line cannot be
           // reliably assigned to its package. HEAD is still the state before the
-          // fix, "./" is relative to root_dir, and the whole file exceeds
+          // fix, "./" is relative to root_dir, and the whole file can exceed
           // execSync's default buffer of 1 MiB
           const before = JSON.parse(execSync('git show HEAD:./package-lock.json',
             { maxBuffer: 256 * 1024 * 1024 }).toString()).packages ?? {};
           const after = JSON.parse(
             fs.readFileSync('package-lock.json', 'utf8')).packages ?? {};
 
-          // only dependencies present in both: the root and workspace folders
-          // have no node_modules/ segment
+          // only dependencies: the root and workspace folders have no
+          // node_modules/ segment. Entries missing on one side are dropped by
+          // the filter below
           const changes = {};
           for (const [key, entry] of Object.entries(after)) {
             if (!/(^|\/)node_modules\//.test(key)) continue;
