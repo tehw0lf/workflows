@@ -15,6 +15,11 @@ on:
         description: "Result of post-build security scanning"
         required: true
         type: string
+      set_git_tag_result:
+        description: "Result of the git tag job"
+        required: false
+        default: "skipped"
+        type: string
       publish_docker_image_result:
         description: "Result of docker image publishing"
         required: true
@@ -75,6 +80,7 @@ jobs:
       - name: Generate workflow summary
         id: summary
         env:
+          SET_GIT_TAG_RESULT: ${{ inputs.set_git_tag_result }}
           PYTHON_LIBRARIES_RESULT: ${{ inputs.publish_python_libraries_result }}
           FIREFOX_EXTENSION_RESULT: ${{ inputs.publish_firefox_extension_result }}
           FIREFOX_EXTENSION_OUTCOME: ${{ inputs.publish_firefox_extension_outcome }}
@@ -121,6 +127,10 @@ jobs:
 
           # Build & Test (no artifact tracking)
           add_job_row "Build & Test" "${{ inputs.test_and_build_result }}" "Success"
+
+          # Git tag (no artifact tracking). A success does not mean a new tag:
+          # it may exist already, or there is no version.
+          add_job_row "Git Tag" "$SET_GIT_TAG_RESULT" "Success"
 
           # Publishing jobs (track artifacts)
           result=$(add_job_row "Docker Images" "${{ inputs.publish_docker_image_result }}" "Published" "docker")
