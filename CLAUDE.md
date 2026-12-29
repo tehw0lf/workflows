@@ -179,6 +179,7 @@ Scans **build artifacts** before publishing:
 - **Trivy**: Comprehensive filesystem scanner for packages and dependencies
 - **Grype**: Alternative vulnerability scanner for redundancy
 - Scans filesystem artifacts from `artifact_path`
+- With `docker_meta`, runs `docker_pre` in `root_dir` (on every event), then builds each image for `linux/amd64` and scans it with Trivy, so the scan and the publish job build from the same prepared files; a non-zero exit of `docker_pre` fails the scan and blocks all publish jobs, and `DOCKER_VERSION_TAG` is set in the publish job only
 - Generates security summary tables in workflow output
 - Acts as security gate before publishing
 
@@ -306,7 +307,7 @@ This dramatically reduces validation overhead while maintaining safety guarantee
 #### Expressions in `run:` scripts
 - No `${{ … }}` inside a `run:` script. GitHub expands the expression before the shell runs, so the value becomes script text. Every value (inputs, step outputs, `github.*`, `matrix.*`, secrets) reaches the script through the step's `env:`; `env.X` is read as `$X`. A value is used as a double-quoted variable, unless it is a list of arguments that has to be split on purpose (`$CLIPPY_ARGS` in the clippy step).
 - Naming: the input name in upper case (`root_dir` becomes `ROOT_DIR`). Command inputs use `TOOL` for `inputs.tool` and the input name in upper case with the suffix `_SCRIPT` (`INSTALL_SCRIPT`, `LINT_SCRIPT`, `BUILD_MAIN_SCRIPT`), except for names that already end in `script` (`post_build_script` becomes `POST_BUILD_SCRIPT`), because these variables are exported into the caller's build and bare names such as `TEST` are too generic.
-- Command inputs are code by design and run through `eval`. The ones appended to `tool` (`install`, `format`, `lint`, `test`, `e2e`, `build_branch`, `build_main`, `post_build_script`) run as `eval "$TOOL $INSTALL_SCRIPT"`, `eval "$TOOL $LINT_SCRIPT"` and so on; `docker_pre` and `release_pre` are whole commands without the `tool` prefix and run as `eval "$DOCKER_PRE_SCRIPT"` and `eval "$RELEASE_PRE_SCRIPT"` once their workflows are migrated. A caller must never fill them from untrusted context (a pull request title, a branch name, issue text).
+- Command inputs are code by design and run through `eval`. The ones appended to `tool` (`install`, `format`, `lint`, `test`, `e2e`, `build_branch`, `build_main`, `post_build_script`) run as `eval "$TOOL $INSTALL_SCRIPT"`, `eval "$TOOL $LINT_SCRIPT"` and so on; `docker_pre` and `release_pre` are whole commands without the `tool` prefix and run as `eval "$DOCKER_PRE_SCRIPT"` and `eval "$RELEASE_PRE_SCRIPT"` once their workflows are migrated (the `docker_pre` step in `security-scan-artifacts.yml` already does; `publish-docker-image.yml` is not migrated yet). A caller must never fill them from untrusted context (a pull request title, a branch name, issue text).
 - Steps that use `eval` need a runner whose default shell is bash (no Windows runners).
 - The rule covers `run:` only, not `if:`, `with:`, `name:` or `working-directory:`.
 - Status: `test-and-build.yml` follows the rule. The other workflows are migrated by their own issues, and a check in `lint.yml` follows with the last group.

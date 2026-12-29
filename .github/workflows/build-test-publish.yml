@@ -107,7 +107,7 @@ on:
         type: string
         default: "ghcr.io"
       docker_pre:
-        description: "run before building docker image"
+        description: "run before building the docker images, in the scan before publishing (on every event) and in the publish job"
         default: ""
         required: false
         type: string
@@ -338,6 +338,7 @@ jobs:
       trivy_severity: ${{ inputs.trivy_severity }}
       trivy_exit_code: ${{ inputs.trivy_exit_code }}
       docker_meta: ${{ inputs.docker_meta }}
+      docker_pre: ${{ inputs.docker_pre }}
 
   set_git_tag:
     if: ${{ github.event_name == 'push' }}
