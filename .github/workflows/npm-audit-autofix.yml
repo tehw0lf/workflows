@@ -188,7 +188,8 @@ jobs:
           // file: folder or workspace those start at the folder path, not at
           // node_modules/. An alias is stored there as "npm:<name>@<version>",
           // a file, git or tarball dependency as a URL, which counts as no
-          // version
+          // version. "requires" names what a copy needs; for a file: folder it
+          // is on the link's entry, so it is recorded under the folder too
           const packagesOf = (lock) => {
             if (lock.packages) return lock.packages;
             const packages = {};
@@ -200,9 +201,12 @@ jobs:
                   version = version.slice(version.lastIndexOf('@') + 1);
                 }
                 if (version?.includes(':')) version = undefined;
-                packages[key] = { version };
+                packages[key] = { version, dependencies: entry.requires };
                 const folder = /^file:(?!.*\.(?:tgz|tar|tar\.gz)$)(.*)/i
                   .exec(entry.version ?? '')?.[1];
+                if (folder !== undefined && entry.requires) {
+                  packages[folder] = { dependencies: entry.requires };
+                }
                 // "file:" alone is the project root itself
                 walk(entry.dependencies,
                   folder === '' ? '' : `${folder ?? key}/`);
@@ -217,13 +221,51 @@ jobs:
           const after = packagesOf(JSON.parse(
             fs.readFileSync('package-lock.json', 'utf8')));
 
-          // only dependencies: the root and workspace folders have no
-          // node_modules/ segment. Added entries have no "from" and are dropped
-          // by the filter below, removed ones are not visited
+          const installed = /(^|\/)node_modules\//;
+          const dependencyFields = ['dependencies', 'devDependencies',
+            'optionalDependencies', 'peerDependencies'];
+
+          // the key in "after" of the copy that had this key before the fix.
+          // npm audit fix can move a copy: when the key is gone and something
+          // in the holding folder still needs the package, it is searched from
+          // that folder upwards, as Node.js resolves it
+          const findAfter = (key) => {
+            if (after[key]) return key;
+            const at = key.lastIndexOf('node_modules/');
+            const name = key.slice(at + 'node_modules/'.length);
+            let folder = key.slice(0, at).replace(/\/$/, '');
+            // the holding package can have moved as well
+            if (installed.test(folder)) folder = findAfter(folder);
+            if (folder === undefined) return;
+
+            const needed = Object.entries(after).some(([other, entry]) =>
+              (folder === '' || other === folder ||
+                other.startsWith(`${folder}/`)) &&
+              dependencyFields.some((field) =>
+                Object.hasOwn(entry[field] ?? {}, name)));
+            if (!needed) return;
+
+            // a folder outside the project does not reach its node_modules/
+            const stop = /^\.\.(\/|$)/.test(folder) ? 1 : 0;
+            const parts = folder ? folder.split('/') : [];
+            for (let i = parts.length; i >= stop; i--) {
+              if (parts[i - 1] === 'node_modules') continue;
+              const candidate =
+                [...parts.slice(0, i), 'node_modules', name].join('/');
+              if (after[candidate]) return candidate;
+            }
+          };
+
+          // one row per copy of the old lockfile, under its old path, which is
+          // also what the audit before the fix names. Only dependencies: the
+          // root and workspace folders have no node_modules/ segment. Added
+          // packages have no old copy, and a copy that nothing needs any more
+          // has no new one
           const changes = {};
-          for (const [key, entry] of Object.entries(after)) {
-            if (!/(^|\/)node_modules\//.test(key)) continue;
-            changes[key] = { from: before[key]?.version, to: entry.version };
+          for (const [key, entry] of Object.entries(before)) {
+            if (!installed.test(key)) continue;
+            const to = after[findAfter(key)]?.version;
+            changes[key] = { from: entry.version, to };
           }
 
           let severityMap = {};
