@@ -1006,6 +1006,7 @@ graph TD
     A --> M[security-scan-source.yml]
     A --> B[test-and-build.yml]
     A --> N[security-scan-artifacts.yml]
+    A --> G[set-git-tag.yml]
     A --> C[publish-docker-image.yml]
     A --> D[publish-npm-libraries.yml]
     A --> E[publish-python-libraries.yml]
@@ -1019,12 +1020,14 @@ graph TD
     L --> M
     M --> B
     B --> N
-    N --> C
-    N --> D
-    N --> E
-    N --> F
-    N --> H
-    N --> K
+    N --> G
+    G --> C
+    G --> D
+    G --> E
+    G --> F
+    G --> H
+    G --> K
+    G --> P
     C --> O
     O --> J
 
@@ -1033,6 +1036,7 @@ graph TD
     E --> Q[External: check-artifact]
     H --> I
     K --> I
+    N --> I
 ```
 
 **Execution order:**
