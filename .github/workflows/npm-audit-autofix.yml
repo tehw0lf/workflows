@@ -121,6 +121,15 @@ jobs:
       - name: npm ci
         run: npm ci
 
+      - name: audit before fix
+        # the severities for the PR table: a resolved finding is missing from
+        # the audit after the fix. omit_dev is left out on purpose, because
+        # npm audit fix covers dev dependencies too
+        run: |
+          set +e
+          npm audit --json > /tmp/audit-before.json
+          set -e
+
       - name: npm audit fix
         # omit_dev is left out on purpose, so that dev findings are fixed too
         run: |
@@ -185,9 +194,12 @@ jobs:
 
           let severityMap = {};
           try {
-            const auditAfter = JSON.parse(fs.readFileSync('/tmp/audit-after.json', 'utf8'));
-            for (const [name, vuln] of Object.entries(auditAfter.vulnerabilities ?? {})) {
-              severityMap[name] = vuln.severity;
+            const auditBefore = JSON.parse(fs.readFileSync('/tmp/audit-before.json', 'utf8'));
+            // keyed by lockfile path, like the changes: a nested copy has its own entry
+            for (const vuln of Object.values(auditBefore.vulnerabilities ?? {})) {
+              for (const node of vuln.nodes ?? []) {
+                severityMap[node.replace(/^node_modules\//, '')] = vuln.severity;
+              }
             }
           } catch {}
 
@@ -200,7 +212,7 @@ jobs:
               severity: severityMap[name] ?? '—',
             }))
             .sort((a, b) => {
-              const o = { critical: 0, high: 1, moderate: 2 };
+              const o = { critical: 0, high: 1, moderate: 2, low: 3, info: 4 };
               return (o[a.severity] ?? 9) - (o[b.severity] ?? 9);
             });
 
