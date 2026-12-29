@@ -3,6 +3,11 @@ name: summarize workflow results
 on:
   workflow_call:
     inputs:
+      lint_result:
+        description: "Result of the workflow lint job"
+        required: false
+        default: "skipped"
+        type: string
       test_and_build_result:
         description: "Result of test and build job"
         required: true
@@ -100,6 +105,7 @@ jobs:
       - name: Generate workflow summary
         id: summary
         env:
+          LINT_RESULT: ${{ inputs.lint_result }}
           SET_GIT_TAG_RESULT: ${{ inputs.set_git_tag_result }}
           DOCKER_IMAGE_RESULT: ${{ inputs.publish_docker_image_result }}
           DOCKER_IMAGE_OUTCOME: ${{ inputs.publish_docker_image_outcome }}
@@ -148,6 +154,9 @@ jobs:
 
           # Collect artifacts from successful jobs
           artifacts=()
+
+          # Workflow lint, the first gate (no artifact tracking)
+          add_job_row "Workflow Lint" "$LINT_RESULT" "Passed"
 
           # Security Scanning (no artifact tracking)
           add_job_row "🔒 Security Scan (Source)" "${{ inputs.security_scan_source_result }}" "Passed"
