@@ -33,6 +33,10 @@ on:
         default: ""
         required: false
         type: string
+    outputs:
+      outcome:
+        description: "What the job did: published, already-published or dry-run"
+        value: ${{ jobs.publish_crates_io.outputs.outcome }}
 jobs:
   publish_crates_io:
     name: publish to crates.io
@@ -43,6 +47,8 @@ jobs:
       contents: read
       packages: read
       id-token: write
+    outputs:
+      outcome: ${{ steps.version_check.outputs.already_published == 'true' && 'already-published' || steps.dry_run.outcome == 'success' && 'dry-run' || steps.publish.outcome == 'success' && 'published' || '' }}
     defaults:
       run:
         working-directory: ${{ inputs.root_dir }}
@@ -135,6 +141,7 @@ jobs:
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
 
       - name: cargo publish dry-run
+        id: dry_run
         if: ${{ inputs.dry_run == true && steps.version_check.outputs.already_published == 'false' }}
         run: |
           echo "::notice::[crates.io] Running dry-run for ${{ steps.package_info.outputs.name }} v${{ steps.version_check.outputs.version }}"
@@ -143,6 +150,7 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
 
       - name: cargo publish
+        id: publish
         if: ${{ inputs.dry_run == false && steps.version_check.outputs.already_published == 'false' }}
         run: |
           echo "::notice::[crates.io] Publishing ${{ steps.package_info.outputs.name }} v${{ steps.version_check.outputs.version }} using OIDC Trusted Publishing"
