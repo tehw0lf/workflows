@@ -1030,9 +1030,7 @@ graph TD
 
     C --> I[External: check-artifact + download-artifact]
     D --> I
-    E --> I
-    F --> I
-    G --> I
+    E --> Q[External: check-artifact]
     H --> I
     K --> I
 ```
