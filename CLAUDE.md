@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository Overview
 
-This is a collection of reusable GitHub Actions workflows designed to provide comprehensive CI/CD automation for multiple languages and platforms. The workflows support Node.js, Python, Rust, Go, Java, Gradle, Maven, Lua, and Bash projects with automated testing, building, and publishing to various registries (Docker, npm, PyPI, crates.io, Maven Central, Firefox and Thunderbird add-ons).
+This is a collection of reusable GitHub Actions workflows designed to provide comprehensive CI/CD automation for multiple languages and platforms. The workflows support Node.js, Python, Rust, Go, Java, Gradle, Maven, Lua, and Bash projects with automated testing, building, and publishing to various registries (Docker, npm, PyPI (upload parked), crates.io, Maven Central, Firefox and Thunderbird add-ons).
 
 ## Architecture
 
@@ -319,7 +319,7 @@ jobs:
   build_and_deploy:
     uses: tehw0lf/workflows/.github/workflows/build-test-publish.yml@main
     permissions:
-      id-token: write       # REQUIRED - Always needed for OIDC (npm Trusted Publishing + future integrations)
+      id-token: write       # REQUIRED - Always needed for OIDC (npm/crates.io Trusted Publishing + future integrations)
       attestations: write   # Required for SBOM provenance attestation (npm/yarn builds)
       actions: write        # Required for workflow management
       contents: write       # Required for GitHub releases
@@ -332,10 +332,10 @@ jobs:
 ```
 
 **Why is `id-token: write` always required?**
-- Currently used for npm and Python Trusted Publishing (eliminates need for NPM_TOKEN and UV_TOKEN secrets)
+- Currently used for npm and crates.io Trusted Publishing (eliminates need for NPM_TOKEN and CARGO_REGISTRY_TOKEN secrets); PyPI publishing is parked
 - Planned for future OIDC integrations with other publishing targets (Docker registries, etc.)
 - Due to GitHub Actions limitations, permissions cannot be conditionally granted in reusable workflows
-- Must be set at the top-level calling workflow, even if not publishing to npm or PyPI
+- Must be set at the top-level calling workflow, even if not publishing to npm or crates.io
 - Cannot be controlled with `if` conditions - permissions are evaluated before job execution
 
 **Why is `attestations: write` required?**
@@ -594,7 +594,7 @@ Key improvements made to the workflow suite:
 5. **Playwright support**: Extended config detection to .ts, .js, and .mjs variants
 6. **Code reduction**: Refactored summary workflow (67% line reduction)
 7. **Automation**: Added Dependabot for weekly action updates
-8. **OIDC Integration**: Migrated npm and Python publishing to Trusted Publishing (eliminates NPM_TOKEN and UV_TOKEN secret requirements)
+8. **OIDC Integration**: Migrated npm and Python publishing to Trusted Publishing (eliminates NPM_TOKEN and UV_TOKEN secret requirements; the Python upload is parked since)
 9. **Security Scanning**: Implemented triple-layer defense-in-depth security with free open-source tools (Semgrep, Bandit, pip-audit, npm audit, Trivy, Grype)
 10. **Post-Publish Verification**: Added dedicated workflow to scan published Docker images from registry (prevents timing issues and authentication failures)
 11. **Automatic release versioning**: Removed `release_tag` and `overwrite_release` inputs; version is now read from the manifest (package.json / pyproject.toml) and used as the git tag — forces proper semver and auto-generates release notes
