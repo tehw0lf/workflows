@@ -38,6 +38,11 @@ on:
         default: ""
         required: false
         type: string
+      docker_pre:
+        description: "run before building the images to scan, as in publish-docker-image.yml; only used when docker_meta is set"
+        default: ""
+        required: false
+        type: string
     outputs:
       trivy_fs_result:
         description: "trivy filesystem scan result"
@@ -209,6 +214,14 @@ jobs:
           rm -rf "$tmp"
 
           trivy --version
+
+      # The scan has to build from the same prepared files as the publish job,
+      # which runs docker_pre at this point too.
+      - name: run docker pre script
+        if: ${{ inputs.docker_meta != '' && inputs.docker_pre != '' && (inputs.artifact_path == '' || steps.check-artifact.outputs.exists == 'true') }}
+        env:
+          DOCKER_PRE_SCRIPT: ${{ inputs.docker_pre }}
+        run: eval "$DOCKER_PRE_SCRIPT"
 
       - name: set up docker
         if: ${{ inputs.docker_meta != '' }}
