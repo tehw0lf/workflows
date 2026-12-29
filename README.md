@@ -277,6 +277,7 @@ Publishes Rust crates to crates.io using **OIDC Trusted Publishing** (RFC 3691).
 - ✅ Short-lived tokens (auto-revoked after workflow completion)
 - ✅ Version deduplication via crates.io API
 - ✅ Dry-run support for testing
+- ✅ Reports `outcome` (`published`, `already-published` or `dry-run`); the workflow summary shows "Already published" or "Dry run" and does not list such a run as a new artifact
 - ✅ Configurable Rustfmt and Clippy with custom arguments
 - ✅ Cargo dependency caching (registry, git, target)
 - ✅ Feature flag support (optional cargo features)

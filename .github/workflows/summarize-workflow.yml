@@ -44,6 +44,11 @@ on:
         description: "Result of crates.io publishing"
         required: true
         type: string
+      publish_crates_io_outcome:
+        description: "What the crates.io job did: published, already-published or dry-run"
+        required: false
+        default: ""
+        type: string
       publish_firefox_extension_outcome:
         description: "What the firefox extension job did: published or already-published"
         required: false
@@ -84,6 +89,8 @@ jobs:
           PYTHON_LIBRARIES_RESULT: ${{ inputs.publish_python_libraries_result }}
           FIREFOX_EXTENSION_RESULT: ${{ inputs.publish_firefox_extension_result }}
           FIREFOX_EXTENSION_OUTCOME: ${{ inputs.publish_firefox_extension_outcome }}
+          CRATES_IO_RESULT: ${{ inputs.publish_crates_io_result }}
+          CRATES_IO_OUTCOME: ${{ inputs.publish_crates_io_outcome }}
           MAVEN_CENTRAL_RESULT: ${{ inputs.publish_maven_central_result }}
           MAVEN_CENTRAL_OUTCOME: ${{ inputs.publish_maven_central_outcome }}
         run: |
@@ -158,8 +165,18 @@ jobs:
           result=$(add_job_row "GitHub Release" "${{ inputs.release_github_result }}" "Created" "github")
           [[ -n "$result" ]] && artifacts+=("$result")
 
-          result=$(add_job_row "Crates.io" "${{ inputs.publish_crates_io_result }}" "Published" "crates.io")
-          [[ -n "$result" ]] && artifacts+=("$result")
+          # A dry run or an already published version succeeds too and is not a
+          # new artifact. An empty or unknown outcome (a caller that does not
+          # pass it) keeps the plain "Published" row.
+          case "$CRATES_IO_OUTCOME" in
+            already-published)
+              add_job_row "Crates.io" "$CRATES_IO_RESULT" "Already published" >/dev/null ;;
+            dry-run)
+              add_job_row "Crates.io" "$CRATES_IO_RESULT" "Dry run" >/dev/null ;;
+            *)
+              result=$(add_job_row "Crates.io" "$CRATES_IO_RESULT" "Published" "crates.io")
+              [[ -n "$result" ]] && artifacts+=("$result") ;;
+          esac
 
           # A successful job is not necessarily a publication: a dry run or an
           # already published version succeeds too, and must not be reported
