@@ -193,8 +193,7 @@ jobs:
           const changes = {};
           for (const [key, entry] of Object.entries(after)) {
             if (!/(^|\/)node_modules\//.test(key)) continue;
-            changes[key.replace(/^node_modules\//, '')] =
-              { from: before[key]?.version, to: entry.version };
+            changes[key] = { from: before[key]?.version, to: entry.version };
           }
 
           let severityMap = {};
@@ -203,18 +202,18 @@ jobs:
             // keyed by lockfile path, like the changes: a nested copy has its own entry
             for (const vuln of Object.values(auditBefore.vulnerabilities ?? {})) {
               for (const node of vuln.nodes ?? []) {
-                severityMap[node.replace(/^node_modules\//, '')] = vuln.severity;
+                severityMap[node] = vuln.severity;
               }
             }
           } catch {}
 
           const result = Object.entries(changes)
             .filter(([, v]) => v.from && v.to && v.from !== v.to)
-            .map(([name, v]) => ({
-              name,
+            .map(([key, v]) => ({
+              name:     key.replace(/^node_modules\//, ''),
               from:     v.from,
               to:       v.to,
-              severity: severityMap[name] ?? '—',
+              severity: severityMap[key] ?? '—',
             }))
             .sort((a, b) => {
               const o = { critical: 0, high: 1, moderate: 2, low: 3, info: 4 };
