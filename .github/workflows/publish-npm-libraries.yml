@@ -53,7 +53,7 @@ jobs:
       packages: read
       id-token: write
     outputs:
-      outcome: ${{ steps.check_artifact_exists.outputs.exists != 'true' && 'nothing-published' || steps.publish_multiple.outputs.outcome || steps.publish_single.outputs.outcome || '' }}
+      outcome: ${{ steps.confirm_missing.outcome == 'success' && 'nothing-published' || steps.publish_multiple.outputs.outcome || steps.publish_single.outputs.outcome || '' }}
     defaults:
       run:
         working-directory: ${{ inputs.root_dir }}
@@ -83,6 +83,7 @@ jobs:
           path: ${{ runner.temp }}/confirm-missing-build
 
       - name: confirm the build artifact is missing
+        id: confirm_missing
         if: ${{ steps.check_artifact_exists.outputs.exists != 'true' }}
         env:
           CONFIRM_DIR: ${{ runner.temp }}/confirm-missing-build
