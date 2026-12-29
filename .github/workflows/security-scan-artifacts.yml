@@ -34,7 +34,7 @@ on:
         required: false
         type: number
       docker_meta:
-        description: "docker metadata as json array ([{'name':'docker-image-name','file':'docker/app/Dockerfile'}])"
+        description: "docker metadata as json array ([{'name':'docker-image-name','file':'docker/app/Dockerfile'}]); file is relative to the repository root, not to root_dir"
         default: ""
         required: false
         type: string
@@ -216,6 +216,9 @@ jobs:
 
       - name: build and scan docker images
         if: ${{ inputs.docker_meta != '' }}
+        # docker_meta[].file, the build context and the report directory are
+        # relative to the workspace root, as in publish-docker-image.yml.
+        working-directory: ${{ github.workspace }}
         run: |
           mkdir -p trivy-sarif
           echo '${{ inputs.docker_meta }}' | jq -c '.[]' | while read -r image; do
