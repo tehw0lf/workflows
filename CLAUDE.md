@@ -320,7 +320,7 @@ jobs:
   build_and_deploy:
     uses: tehw0lf/workflows/.github/workflows/build-test-publish.yml@main
     permissions:
-      id-token: write       # REQUIRED - Always needed for OIDC (npm/crates.io Trusted Publishing + future integrations)
+      id-token: write       # REQUIRED - Always needed for OIDC (npm/crates.io Trusted Publishing, SBOM attestation + future integrations)
       attestations: write   # Required for SBOM provenance attestation (npm/yarn builds)
       actions: write        # Required for workflow management
       contents: write       # Required for GitHub releases
@@ -334,6 +334,7 @@ jobs:
 
 **Why is `id-token: write` always required?**
 - Currently used for npm and crates.io Trusted Publishing (eliminates need for NPM_TOKEN and CARGO_REGISTRY_TOKEN secrets); PyPI publishing is parked
+- Currently used for the SBOM attestation of npm/yarn builds (`attest_sbom` job of `test-and-build.yml`)
 - Planned for future OIDC integrations with other publishing targets (Docker registries, etc.)
 - Due to GitHub Actions limitations, permissions cannot be conditionally granted in reusable workflows
 - Must be set at the top-level calling workflow, even if not publishing to npm or crates.io
