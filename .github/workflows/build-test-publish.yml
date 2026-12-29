@@ -443,8 +443,10 @@ jobs:
       GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
       GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
 
+  # A Docker job that pushed nothing succeeds too, and the verification would
+  # then scan the `latest` image of an earlier run.
   post_publish_verification:
-    if: ${{ github.event_name == 'push' && inputs.docker_meta != '' }}
+    if: ${{ github.event_name == 'push' && inputs.docker_meta != '' && needs.publish_docker_image.outputs.outcome != 'nothing-published' }}
     needs: publish_docker_image
     uses: ./.github/workflows/post-publish-verification.yml
     with:
