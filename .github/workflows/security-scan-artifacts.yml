@@ -128,6 +128,8 @@ jobs:
       # Summary table generation
       - name: generate trivy report table
         if: always() && steps.trivy-fs.outcome != 'skipped'
+        # The artifact is downloaded relative to the workspace, not to root_dir.
+        working-directory: ${{ github.workspace }}
         run: |
           echo "### 🔍 Trivy Filesystem Scan Results" >> $GITHUB_STEP_SUMMARY
           trivy fs --format table --severity ${{ inputs.trivy_severity }} ${{ inputs.artifact_path }} >> $GITHUB_STEP_SUMMARY || true
