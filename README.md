@@ -241,8 +241,19 @@ not prevent the tag. The tag does not depend on `publish_python_libraries`
 either: `set-git-tag.yml` runs on every push whose build and artifact scan
 succeed, and tags the project version (see [§9](#9-github-releases-release-githubyml))
 when it finds one and that tag does not exist yet. Publishing then happens in
-*your* repository: add a workflow triggered on tag push that runs `uv publish`
-directly, so the publish is not routed through a reusable workflow.
+*your* repository: add a workflow of its own that runs `uv publish` directly, so
+the publish is not routed through a reusable workflow.
+
+Trigger that workflow with `workflow_run` (`types: [completed]`) on the workflow
+that calls the orchestrator, limited to your default branch (`branches`), and run
+its job only when `github.event.workflow_run.conclusion` is `success` and
+`github.event.workflow_run.event` is `push`. Check out
+`github.event.workflow_run.head_sha`, because the checkout otherwise takes the
+head of the default branch. This trigger also fires after a push that did not
+change the version, so the workflow has to skip a version that is already on
+PyPI. A trigger on tag push works only when the tag is pushed with other
+credentials than the pipeline's: `set-git-tag.yml` pushes it with the default
+`GITHUB_TOKEN`, which starts no workflow run.
 
 So `publish_python_libraries: true` adds a check of the build artifact after the
 tag step — not a PyPI upload. The job passing does **not** mean a release was
@@ -382,8 +393,10 @@ component, so that each component gets its own tags: `tag_prefix: server-` gives
 `server-v1.5.0`. Allowed characters are `A-Z a-z 0-9 . _ / -` (ASCII only), the prefix must not
 start with `-`, and the resulting tag must be a valid git tag name, otherwise the
 run fails. Docker image version
-tags stay `v<version>`. A tag-triggered workflow in your repository (the Python
-publishing flow in §5) has to match the prefixed tag.
+tags stay `v<version>`. A workflow in your repository that is triggered on tag
+push has to match the prefixed tag; it starts only for a tag pushed with other
+credentials than the pipeline's (see
+[§5](#5-python-libraries-publish-python-librariesyml)).
 
 One release, many assets: `artifact_path` attaches everything in the directory to
 the single release, so a repo producing three client-specific ZIPs needs one
