@@ -262,7 +262,8 @@ build-test-publish.yml execution flow:
   4. security_scan_artifacts (pre-publish security) ← MUST PASS
       ├─ Trivy (filesystem artifacts)
       └─ Grype (backup filesystem scanner)
-  5. [publishing jobs] (needs: security_scan_artifacts) ← Only runs if artifacts are secure
+  5. set_git_tag (push only, needs: security_scan_artifacts) ← MUST PASS
+  6. [publishing jobs] (needs: security_scan_artifacts, set_git_tag) ← Only runs if artifacts are secure and the tag job passed
       ├─ publish_docker_image
       ├─ publish_npm_libraries
       ├─ publish_python_libraries
@@ -270,9 +271,9 @@ build-test-publish.yml execution flow:
       ├─ release_github
       ├─ publish_crates_io
       └─ publish_maven_central
-  6. post_publish_verification (post-publish security) ← MUST PASS
+  7. post_publish_verification (post-publish security) ← MUST PASS
       └─ Trivy (scans published Docker images from registry)
-  7. summarize (needs: all jobs)
+  8. summarize (needs: all jobs)
 ```
 
 This ensures that workflows on the `main` branch are always valid and secure before execution, during publishing, and after deployment.

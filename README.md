@@ -765,8 +765,8 @@ with:
 
 #### Execution Flow
 ```
-lint → security_scan_source → test_and_build → security_scan_artifacts → [publishing jobs] → post_publish_verification
-  ✅         ✅                      ✅                   ✅                      ✅                       ✅
+lint → security_scan_source → test_and_build → security_scan_artifacts → set_git_tag → [publishing jobs] → post_publish_verification
+  ✅         ✅                      ✅                   ✅                  ✅                ✅                       ✅
 ```
 
 All jobs depend on successful security scans - **vulnerable code cannot be published** and **published images are verified**.
@@ -1042,9 +1042,10 @@ graph TD
 2. **security-scan-source** - Pre-build security scanning (Semgrep, Bandit, pip-audit, npm audit)
 3. **test-and-build** - Run tests and build artifacts
 4. **security-scan-artifacts** - Pre-publish security scanning (Trivy, Grype on filesystem artifacts)
-5. **[publishing jobs]** - Only execute if all security scans pass
-6. **post-publish-verification** - Verify published Docker images from registry
-7. **summarize-workflow** - Aggregate results and report status
+5. **set-git-tag** - Set the version tag (push only); a failure stops all publishing jobs
+6. **[publishing jobs]** - Only execute if all security scans and the tag job pass
+7. **post-publish-verification** - Verify published Docker images from registry
+8. **summarize-workflow** - Aggregate results and report status
 
 ## 🆘 Troubleshooting
 
