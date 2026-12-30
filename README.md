@@ -811,7 +811,7 @@ All jobs depend on successful security scans - **vulnerable code cannot be publi
 
 ### Timeouts
 
-- ✅ Fixed timeouts per job (5-180 minutes); the optional CodeQL job of `security-scan-source.yml` sets none
+- ✅ Timeouts per job (5-180 minutes; in `security-scan-dast.yml` the limit depends on `scan_type`); the optional CodeQL job of `security-scan-source.yml` sets none
 - ✅ Prevents runaway builds
 - ✅ Resource usage optimization
 
@@ -1085,7 +1085,7 @@ graph TD
 
 ### Common Issues
 
-1. **Build timeouts**: the job limits are fixed in the reusable workflows and no input changes them; a build that exceeds its limit has to get faster, or the limit has to be changed in this repository
+1. **Build timeouts**: the test and build job is limited to 180 minutes in `test-and-build.yml` and no input changes that; a build that exceeds it has to get faster, or the limit has to be changed in this repository
 2. **Cache misses**: Check cache key patterns and dependencies
 3. **Permission errors**: Verify repository secrets and permissions
 4. **Artifact not found**: Ensure `artifact_path` is correctly set
