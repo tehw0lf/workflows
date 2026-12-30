@@ -274,7 +274,11 @@ jobs:
             exit 3
           fi
           mkdir -p trivy-sarif
-          echo "$DOCKER_META" | jq -c '.[]' | while read -r image; do
+          # Findings must not end the loop before the table and the other images,
+          # so the scan's exit code is collected. The loop is not the end of a
+          # pipeline: it would run in a subshell and lose the value.
+          exit_code=0
+          while read -r image; do
             name=$(echo "$image" | jq -r '.name')
             file=$(echo "$image" | jq -r '.file')
             sanitized_name=$(echo "$name" | tr ':/' '--')
@@ -293,7 +297,7 @@ jobs:
               --output "trivy-sarif/trivy-image-${sanitized_name}.sarif" \
               --severity "$TRIVY_SEVERITY" \
               --exit-code "$TRIVY_EXIT_CODE" \
-              "$name:scan"
+              "$name:scan" || exit_code=$?
 
             # upload-sarif rejects several runs that share a category, and
             # every Trivy run reports the same tool name with no
@@ -315,7 +319,8 @@ jobs:
               "$name:scan" >> $GITHUB_STEP_SUMMARY || true
 
             docker rmi "$name:scan" || true
-          done
+          done < <(echo "$DOCKER_META" | jq -c '.[]')
+          exit "$exit_code"
         id: docker-scan
 
       - name: upload docker trivy SARIF
