@@ -134,8 +134,12 @@ jobs:
       - name: extract docker image names
         id: docker-images
         if: ${{ inputs.docker_meta != '' }}
+        env:
+          DOCKER_META: ${{ inputs.docker_meta }}
+          REGISTRY: ${{ inputs.registry }}
+          DOCKER_NAMESPACE: ${{ inputs.docker_namespace }}
         run: |
-          images=$(echo '${{ inputs.docker_meta }}' | jq -r '.[].name' | while read -r name; do echo "${{ inputs.registry }}/${{ inputs.docker_namespace }}/$name:latest"; done | paste -sd "," -)
+          images=$(echo "$DOCKER_META" | jq -r '.[].name' | while read -r name; do echo "$REGISTRY/$DOCKER_NAMESPACE/$name:latest"; done | paste -sd "," -)
           echo "images=$images" >> $GITHUB_OUTPUT
           echo "📦 Images to scan: $images"
 
@@ -143,9 +147,14 @@ jobs:
       - name: trivy image scan
         id: trivy-image
         if: ${{ steps.docker-images.outputs.images != '' }}
+        env:
+          IMAGES: ${{ steps.docker-images.outputs.images }}
+          PLATFORMS: ${{ inputs.platforms }}
+          TRIVY_SEVERITY: ${{ inputs.trivy_severity }}
+          TRIVY_EXIT_CODE: ${{ inputs.trivy_exit_code }}
         run: |
-          IFS=',' read -ra IMAGE_ARRAY <<< "${{ steps.docker-images.outputs.images }}"
-          IFS=',' read -ra PLATFORM_ARRAY <<< "${{ inputs.platforms }}"
+          IFS=',' read -ra IMAGE_ARRAY <<< "$IMAGES"
+          IFS=',' read -ra PLATFORM_ARRAY <<< "$PLATFORMS"
           exit_code=0
 
           mkdir -p trivy-sarif
@@ -163,8 +172,8 @@ jobs:
             trivy image \
               --format sarif \
               --output "trivy-sarif/trivy-image-${sanitized_name}.sarif" \
-              --severity "${{ inputs.trivy_severity }}" \
-              --exit-code "${{ inputs.trivy_exit_code }}" \
+              --severity "$TRIVY_SEVERITY" \
+              --exit-code "$TRIVY_EXIT_CODE" \
               --platform "$platform" \
               "$image" || exit_code=$?
 
@@ -185,7 +194,7 @@ jobs:
             echo "### 🔍 Trivy Image Scan Results: $image" >> $GITHUB_STEP_SUMMARY
             trivy image \
               --format table \
-              --severity "${{ inputs.trivy_severity }}" \
+              --severity "$TRIVY_SEVERITY" \
               --platform "$platform" \
               "$image" >> $GITHUB_STEP_SUMMARY || true
             echo "" >> $GITHUB_STEP_SUMMARY

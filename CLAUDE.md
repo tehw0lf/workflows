@@ -310,7 +310,7 @@ This dramatically reduces validation overhead while maintaining safety guarantee
 - Command inputs are code by design and run through `eval`. The ones appended to `tool` (`install`, `format`, `lint`, `test`, `e2e`, `build_branch`, `build_main`, `post_build_script`) run as `eval "$TOOL $INSTALL_SCRIPT"`, `eval "$TOOL $LINT_SCRIPT"` and so on; `docker_pre` and `release_pre` are whole commands without the `tool` prefix: `docker_pre` runs as `eval "$DOCKER_PRE_SCRIPT"` (in `security-scan-artifacts.yml` and `publish-docker-image.yml`), `release_pre` as `eval "$RELEASE_PRE_SCRIPT"` once `release-github.yml` is migrated. A caller must never fill them from untrusted context (a pull request title, a branch name, issue text).
 - Steps that use `eval` need a runner whose default shell is bash (no Windows runners).
 - The rule covers `run:` only, not `if:`, `with:`, `name:` or `working-directory:`.
-- Status: `test-and-build.yml`, `security-scan-artifacts.yml` and `publish-docker-image.yml` follow the rule. The other workflows are migrated by their own issues, and a check in `lint.yml` follows with the last group.
+- Status: `test-and-build.yml`, `security-scan-artifacts.yml`, `publish-docker-image.yml` and `post-publish-verification.yml` follow the rule. The other workflows are migrated by their own issues, and a check in `lint.yml` follows with the last group.
 
 ### Required Permissions for Calling Workflows
 **IMPORTANT:** All calling workflows **MUST** include these permissions:
