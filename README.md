@@ -123,7 +123,7 @@ _Python, Rust, Firefox, GitHub releases_
 | `publish_maven_central` | `false` | Publish to Maven Central (`tool: ./gradlew`, see §7) |
 | `maven_central_dry_run` | `false` | Sign and publish to Maven Local only |
 | `cargo_package_name` | `""` | Crate name (defaults to workspace name) |
-| `cargo_publish_flags` | `""` | Extra flags for `cargo publish` |
+| `cargo_publish_flags` | `""` | Extra flags for `cargo publish`; split at spaces, quotes and `$VAR` are not interpreted (several features: `--features a,b`) |
 | `enable_lua` | `false` | Install a Lua interpreter. Independent of `tool` — provisions the interpreter without dispatching script inputs through it, so it can also add Lua to a `cargo` or `npm` build |
 | `lua_version` | `5.4.8` | Lua version to install, e.g. `5.1.5` or `luajit-2.1`. Only used when `enable_lua` is set |
 | `addon_api_url_prefix` | `https://addons.mozilla.org/api/v5` | Extension signing API. Set to `https://addons.thunderbird.net/api/v4` for ATN |

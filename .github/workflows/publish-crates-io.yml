@@ -65,9 +65,11 @@ jobs:
 
       - name: validate artifact availability
         if: ${{ inputs.artifact_path != '' && steps.check_artifact_exists.outputs.exists != 'true' }}
+        env:
+          ARTIFACT_PATH: ${{ inputs.artifact_path }}
         run: |
           echo "::error::[crates.io] Build artifact 'build' not found"
-          echo "::error::[crates.io] Expected artifact at: ${{ inputs.artifact_path }}"
+          echo "::error::[crates.io] Expected artifact at: $ARTIFACT_PATH"
           echo "::error::[crates.io] This usually means the build step failed or didn't produce artifacts"
           echo "FAILURE_REASON=missing_artifact" >> $GITHUB_ENV
           exit 1
@@ -129,6 +131,8 @@ jobs:
 
       - name: check if version already published
         id: version_check
+        env:
+          PACKAGE_NAME: ${{ steps.package_info.outputs.name }}
         run: |
           package_version=$(grep -m1 '^version = ' Cargo.toml | sed 's/version = "\(.*\)"/\1/')
           echo "version=$package_version" >> $GITHUB_OUTPUT
@@ -137,13 +141,13 @@ jobs:
           # User-Agent is required by crates.io API policy
           http_code=$(curl -s -o /dev/null -w "%{http_code}" \
             -H "User-Agent: github-actions/publish-crates-io" \
-            "https://crates.io/api/v1/crates/${{ steps.package_info.outputs.name }}/$package_version")
+            "https://crates.io/api/v1/crates/$PACKAGE_NAME/$package_version")
 
           if [[ "$http_code" == "200" ]]; then
-            echo "::notice::[crates.io] Version $package_version of ${{ steps.package_info.outputs.name }} already published"
+            echo "::notice::[crates.io] Version $package_version of $PACKAGE_NAME already published"
             echo "already_published=true" >> $GITHUB_OUTPUT
           elif [[ "$http_code" == "404" ]]; then
-            echo "::notice::[crates.io] Version $package_version of ${{ steps.package_info.outputs.name }} not yet published"
+            echo "::notice::[crates.io] Version $package_version of $PACKAGE_NAME not yet published"
             echo "already_published=false" >> $GITHUB_OUTPUT
           else
             echo "::error::[crates.io] Unexpected HTTP $http_code from crates.io API — cannot determine publish status"
@@ -159,16 +163,24 @@ jobs:
         id: dry_run
         if: ${{ inputs.dry_run == true && steps.version_check.outputs.already_published == 'false' }}
         run: |
-          echo "::notice::[crates.io] Running dry-run for ${{ steps.package_info.outputs.name }} v${{ steps.version_check.outputs.version }}"
-          cargo publish --dry-run ${{ inputs.publish_flags }}
+          echo "::notice::[crates.io] Running dry-run for $PACKAGE_NAME v$PACKAGE_VERSION"
+          cargo publish --dry-run $PUBLISH_FLAGS
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+          PACKAGE_NAME: ${{ steps.package_info.outputs.name }}
+          PACKAGE_VERSION: ${{ steps.version_check.outputs.version }}
+          # unquoted in the script on purpose: a list of arguments
+          PUBLISH_FLAGS: ${{ inputs.publish_flags }}
 
       - name: cargo publish
         id: publish
         if: ${{ inputs.dry_run == false && steps.version_check.outputs.already_published == 'false' }}
         run: |
-          echo "::notice::[crates.io] Publishing ${{ steps.package_info.outputs.name }} v${{ steps.version_check.outputs.version }} using OIDC Trusted Publishing"
-          cargo publish ${{ inputs.publish_flags }}
+          echo "::notice::[crates.io] Publishing $PACKAGE_NAME v$PACKAGE_VERSION using OIDC Trusted Publishing"
+          cargo publish $PUBLISH_FLAGS
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+          PACKAGE_NAME: ${{ steps.package_info.outputs.name }}
+          PACKAGE_VERSION: ${{ steps.version_check.outputs.version }}
+          # unquoted in the script on purpose: a list of arguments
+          PUBLISH_FLAGS: ${{ inputs.publish_flags }}
