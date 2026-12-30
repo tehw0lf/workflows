@@ -34,7 +34,7 @@ on:
         type: string
     outputs:
       zap_result:
-        description: "zap scan result"
+        description: "outcome of the scan step that ran (success, failure or cancelled), skipped when no scan ran"
         value: ${{ jobs.dast_scan.outputs.zap_result }}
     secrets:
       ZAP_AUTH_HEADER_VALUE:
@@ -51,7 +51,7 @@ jobs:
       issues: write
       security-events: write
     outputs:
-      zap_result: ${{ steps.zap-scan.outcome }}
+      zap_result: ${{ inputs.scan_type == 'full' && steps.zap-full-scan.outcome || steps.zap-scan.outcome }}
     steps:
       - name: validate scan type
         # same comparison as the scan steps (GitHub ignores case), so a value
@@ -104,12 +104,14 @@ jobs:
 
       - name: generate summary
         if: always()
+        env:
+          ZAP_RESULT: ${{ inputs.scan_type == 'full' && steps.zap-full-scan.outcome || steps.zap-scan.outcome }}
         run: |
           echo "### ZAP DAST Scan Results (${{ inputs.scan_type }})" >> $GITHUB_STEP_SUMMARY
           echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
           echo "|-------|-------|" >> $GITHUB_STEP_SUMMARY
           echo "| Target | ${{ inputs.target_url }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Scan type | ${{ inputs.scan_type }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Result | ${{ steps.zap-scan.outcome || steps.zap-full-scan.outcome }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Result | $ZAP_RESULT |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "See **Issues** tab for detailed findings (auto-created by ZAP)." >> $GITHUB_STEP_SUMMARY
