@@ -939,6 +939,8 @@ jobs:
       pull-requests: write  # Required (npm audit auto-fix job of security-scan-source.yml)
     with:
       tool: cargo
+      build_branch: "build --release" # builds on pull requests
+      build_main: "build --release"
       artifact_path: target/release/my-crate
 
       # Rust configuration (all optional - defaults shown)
