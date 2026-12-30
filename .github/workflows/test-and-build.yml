@@ -371,21 +371,21 @@ jobs:
           CARGO_FEATURES: ${{ inputs.cargo_features }}
           CLIPPY_ARGS: ${{ inputs.clippy_args }}
 
-      - name: build on branch
+      - name: build on events other than push
         if: ${{ github.event_name != 'push' && inputs.tool != 'none' && inputs.build_branch != '' }}
         run: eval "$TOOL $BUILD_BRANCH_SCRIPT"
         env:
           TOOL: ${{ inputs.tool }}
           BUILD_BRANCH_SCRIPT: ${{ inputs.build_branch }}
 
-      - name: build on main
+      - name: build on push
         if: ${{ github.event_name == 'push' && inputs.tool != 'none' && inputs.build_main != '' }}
         run: eval "$TOOL $BUILD_MAIN_SCRIPT"
         env:
           TOOL: ${{ inputs.tool }}
           BUILD_MAIN_SCRIPT: ${{ inputs.build_main }}
 
-      - name: post build script on main
+      - name: post build script on push
         if: ${{ github.event_name == 'push' && inputs.tool != 'none' && inputs.post_build_script != '' }}
         run: eval "$TOOL $POST_BUILD_SCRIPT"
         env:

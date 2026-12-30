@@ -59,7 +59,7 @@ The main orchestrator workflow that handles the complete CI/CD pipeline.
 - ✅ **Triple-layer security scanning** (pre-build source + post-build artifacts + post-publish verification)
 - ✅ Automated testing and building
 - ✅ Multi-platform publishing (Docker, npm, PyPI (upload parked), crates.io, Maven Central, Firefox and Thunderbird add-ons)
-- ✅ Conditional deployment based on branch and inputs
+- ✅ Conditional publishing based on the event (`push` only) and inputs
 
 **Required Inputs:**
 - _None._ All inputs are optional; `tool` selects the build system. Publishing is gated on `github.event_name` internally — do **not** pass an `event_name` input, it does not exist.
@@ -830,7 +830,7 @@ All jobs depend on successful security scans - **vulnerable code cannot be publi
 - ✅ Tool-specific cache keys for optimal isolation
 
 ### Conditional Execution
-- ✅ Branch-based deployment
+- ✅ Publishing on `push` events only, on any branch
 - ✅ Artifact-dependent publishing
 - ✅ Tool-specific optimizations
 
