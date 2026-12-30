@@ -139,17 +139,19 @@ jobs:
         # npm audit fix also exits non-zero when findings remain. It audits
         # before the fix and again afterwards, and the JSON output holds only
         # the second result, which a project's loglevel=silent would suppress.
-        # A failed audit request shows only in the verbose log. A changed
-        # lockfile is kept, so that a fix that was written is not lost.
+        # A failed audit request shows only in the verbose log, also with exit 0
+        # (audit-level in .npmrc), and color would hide the line from grep. A
+        # changed lockfile is kept, so that a fix that was written is not lost.
         run: |
           set +e
-          npm audit fix --json --loglevel=verbose > /tmp/audit-fix.json 2> /tmp/audit-fix.log
+          npm audit fix --json --loglevel=verbose --color=false > /tmp/audit-fix.json 2> /tmp/audit-fix.log
           status=$?
           set -e
           grep -Ev '^npm (verbose|http) ' /tmp/audit-fix.log >&2 || true
-          if [ "$status" -ne 0 ] && git diff --quiet package-lock.json \
+          if git diff --quiet package-lock.json \
             && { grep '^npm verbose audit error' /tmp/audit-fix.log >&2 \
-              || ! jq -e '.audit.vulnerabilities' /tmp/audit-fix.json > /dev/null 2>&1; }; then
+              || { [ "$status" -ne 0 ] \
+                && ! jq -e '.audit.vulnerabilities' /tmp/audit-fix.json > /dev/null 2>&1; }; }; then
             echo "::error::npm audit fix itself failed, the findings were not processed. See the log above."
             exit 1
           fi
