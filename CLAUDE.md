@@ -302,7 +302,7 @@ This dramatically reduces validation overhead while maintaining safety guarantee
 - Enhanced security with minimal permissions (contents: read by default)
 - Early secret validation with categorized exit codes (2: missing secrets, 3: invalid input)
 - Secrets are conditionally used (workflows only run when secrets exist)
-- Optimized timeouts prevent runaway builds (5-60 minutes depending on complexity)
+- Optimized timeouts prevent runaway builds (5-180 minutes depending on the job; the optional CodeQL job of `security-scan-source.yml` sets none)
 - Minimal permissions principle applied to all jobs
 
 #### Expressions in `run:` scripts
