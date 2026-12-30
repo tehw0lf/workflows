@@ -72,25 +72,31 @@ jobs:
         id: zap-scan
         if: ${{ inputs.scan_type == 'baseline' }}
         uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
+        env:
+          # the action hands this to the ZAP container, which sends it as the
+          # Authorization header; in cmd_options it would be split at a space,
+          # and only the last -z counts
+          ZAP_AUTH_HEADER_VALUE: ${{ secrets.ZAP_AUTH_HEADER_VALUE }}
         with:
           target: ${{ inputs.target_url }}
           rules_file_name: ${{ inputs.rules_file }}
           issue_title: "ZAP Baseline DAST Report"
           token: ${{ secrets.GITHUB_TOKEN }}
           fail_action: ${{ inputs.fail_on_warn }}
-          cmd_options: ${{ secrets.ZAP_AUTH_HEADER_VALUE != '' && format('-z "-config replacer.full_list(0).description=auth -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Authorization -config replacer.full_list(0).replacement={0}"', secrets.ZAP_AUTH_HEADER_VALUE) || '' }}
 
       - name: zap full scan
         id: zap-full-scan
         if: ${{ inputs.scan_type == 'full' }}
         uses: zaproxy/action-full-scan@3c58388149901b9a03b7718852c5ba889646c27c # v0.13.0
+        env:
+          ZAP_AUTH_HEADER_VALUE: ${{ secrets.ZAP_AUTH_HEADER_VALUE }}
         with:
           target: ${{ inputs.target_url }}
           rules_file_name: ${{ inputs.rules_file }}
           issue_title: "ZAP Full DAST Report"
           token: ${{ secrets.GITHUB_TOKEN }}
           fail_action: ${{ inputs.fail_on_warn }}
-          cmd_options: ${{ format('-z "-config scanner.maxScanDurationInMins={0}"', inputs.max_duration_minutes) }}${{ secrets.ZAP_AUTH_HEADER_VALUE != '' && format(' -z "-config replacer.full_list(0).description=auth -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Authorization -config replacer.full_list(0).replacement={0}"', secrets.ZAP_AUTH_HEADER_VALUE) || '' }}
+          cmd_options: ${{ format('-z "-config scanner.maxScanDurationInMins={0}"', inputs.max_duration_minutes) }}
 
       - name: upload zap report
         if: always()
