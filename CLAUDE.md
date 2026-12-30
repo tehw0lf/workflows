@@ -535,7 +535,7 @@ really missing and fail the job when an existing artifact cannot be downloaded.
 | `publish-docker-image.yml` | yes, once, in a job before the matrix | yes, in each matrix leg; a leg whose download fails afterwards fails | the build and push steps are skipped, the job does not fail | builds the image without an artifact |
 | `publish-npm-libraries.yml` | yes | yes, below `root_dir` | both publish steps are skipped, the job does not fail | no `build` artifact is uploaded, so both publish steps are skipped |
 | `release-github.yml` | yes | yes | the release steps are skipped, the job does not fail | the orchestrator does not call it |
-| `publish-crates-io.yml` | yes | yes | the job fails | publishes from the checkout |
+| `publish-crates-io.yml` | yes | yes, except when `artifact_path` lies in `target` | the job fails | publishes from the checkout |
 | `publish-python-libraries.yml` | yes | no | the job fails | the check does not fail the job; nothing is uploaded either way (the upload is parked) |
 | `publish-firefox-extension.yml` | no | no | not affected: zips the checkout into `xpi_path` | not affected |
 | `publish-maven-central.yml` | no | no | not affected: Gradle builds and publishes from the checkout | not affected |
@@ -607,7 +607,7 @@ Key improvements made to the workflow suite:
 
 ### Known Correct Patterns (Do Not Change)
 These patterns are intentionally designed and verified as correct:
-- Docker, crates.io, GitHub release and `security-scan-artifacts.yml` download the build artifact to `artifact_path` without the `root_dir` prefix
+- Docker, crates.io, GitHub release and `security-scan-artifacts.yml` download the build artifact to `artifact_path` without the `root_dir` prefix (crates.io skips the download for a path in `target`)
 - NPM workflow uses root_dir prefix (required for Nx monorepos)
 - Tool-specific caching already optimized with ${{ inputs.tool }} in cache keys
 - npm dry-run serves validation purpose (catches errors before publish)
