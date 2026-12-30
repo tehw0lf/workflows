@@ -138,13 +138,14 @@ jobs:
         # omit_dev is left out on purpose, so that dev findings are fixed too
         # npm audit fix also exits non-zero when findings remain. Only a
         # completed audit has .audit.vulnerabilities in the JSON output, which
-        # a project's loglevel=silent would suppress.
+        # a project's loglevel=silent would suppress. It audits again after
+        # writing the fix, so a changed lockfile is kept when only that fails.
         run: |
           set +e
           npm audit fix --json --loglevel=notice > /tmp/audit-fix.json
           status=$?
           set -e
-          if [ "$status" -ne 0 ] && ! jq -e '.audit.vulnerabilities' /tmp/audit-fix.json > /dev/null 2>&1; then
+          if [ "$status" -ne 0 ] && ! jq -e '.audit.vulnerabilities' /tmp/audit-fix.json > /dev/null 2>&1 && git diff --quiet package-lock.json; then
             echo "::error::npm audit fix itself failed, the findings were not processed. See the log above."
             exit 1
           fi
