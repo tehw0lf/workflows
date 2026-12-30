@@ -72,11 +72,23 @@ jobs:
           echo "FAILURE_REASON=missing_artifact" >> $GITHUB_ENV
           exit 1
 
-      # Not for a path in target: cargo never packages files from there, and a
-      # downloaded single file becomes a directory where the cargo cache and the
-      # build of `cargo publish` expect a file.
+      # A shell test, because startsWith() ignores letter case and Target/ is
+      # another directory.
+      - name: check whether artifact path lies in target
+        id: artifact_location
+        env:
+          ARTIFACT_PATH: ${{ inputs.artifact_path }}
+        run: |
+          case "$ARTIFACT_PATH/" in
+            target/* | ./target/*) echo "in_target=true" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      # Not for a path in target: the publish job does not need a build output
+      # from there (cargo leaves untracked files in target out of the package),
+      # and a downloaded single file becomes a directory where the cargo cache
+      # and the build of `cargo publish` expect a file.
       - name: download build artifact
-        if: ${{ inputs.artifact_path != '' && steps.check_artifact_exists.outputs.exists == 'true' && !startsWith(format('{0}/', inputs.artifact_path), 'target/') && !startsWith(format('{0}/', inputs.artifact_path), './target/') }}
+        if: ${{ inputs.artifact_path != '' && steps.check_artifact_exists.outputs.exists == 'true' && steps.artifact_location.outputs.in_target != 'true' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build
