@@ -143,7 +143,7 @@ jobs:
         # a project's .npmrc from hiding that line or the JSON: loglevel, color,
         # heading, and script output ahead of the JSON. A changed lockfile is
         # kept, so that a fix that was written is not lost. Older npm writes
-        # "npm verb" instead of "npm verbose".
+        # "npm verb" instead of "npm verbose", and jq 1.6 passes empty input.
         run: |
           set +e
           npm audit fix --json --loglevel=verbose --color=false --heading=npm --foreground-scripts=false > /tmp/audit-fix.json 2> /tmp/audit-fix.log
@@ -153,7 +153,8 @@ jobs:
           if git diff --quiet package-lock.json \
             && { grep -E '^npm (verbose|verb) audit error' /tmp/audit-fix.log >&2 \
               || { [ "$status" -ne 0 ] \
-                && ! jq -e '.audit.vulnerabilities' /tmp/audit-fix.json > /dev/null 2>&1; }; }; then
+                && ! { [ -s /tmp/audit-fix.json ] \
+                  && jq -e '.audit.vulnerabilities' /tmp/audit-fix.json > /dev/null 2>&1; }; }; }; then
             echo "::error::npm audit fix itself failed, the findings were not processed. See the log above."
             exit 1
           fi
