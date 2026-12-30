@@ -266,7 +266,8 @@ jobs:
           TRIVY_SEVERITY: ${{ inputs.trivy_severity }}
           TRIVY_EXIT_CODE: ${{ inputs.trivy_exit_code }}
         run: |
-          # The loop below gets no input from such a value and would pass without a scan.
+          # Most values that are not a non-empty array give the loop below no input,
+          # and the step would pass without a scan.
           if ! echo "$DOCKER_META" | jq -es 'length == 1 and (.[0] | type == "array" and length > 0)' > /dev/null 2>&1; then
             echo "::error::[Docker Scan] Invalid input 'docker_meta': not a non-empty JSON array"
             echo '::error::[Docker Scan] Expected: [{"name":"image-name","file":"path/to/Dockerfile"}]'
