@@ -521,7 +521,7 @@ scheduled: scheduled or manual run → npm audit fails → fix PR against the ba
 - ✅ Runs `npm audit fix` without `--force`: findings that need a major update stay open
 - ✅ Fails the job when `npm audit fix` itself fails (for example when the registry is unreachable) and leaves `package-lock.json` unchanged, instead of reporting findings without a fix. A changed lockfile goes on to the pull request; npm also rewrites a `lockfileVersion` 1 lockfile when the audit failed
 - ✅ Opens a PR with a summary table
-- ✅ Verifies whether the audit is clean after the fix
+- ✅ Verifies whether the audit is clean after the fix; when that audit itself fails, the pull request reports the result as not verified
 - ✅ The check after the fix follows `omit_dev` like the calling security scan; `npm audit fix` runs without `--omit=dev` and covers dev dependencies as well
 - ✅ Only modifies `package-lock.json`, never `package.json`
 - ✅ Timeout protection (15 minutes)

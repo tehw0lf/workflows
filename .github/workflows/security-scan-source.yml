@@ -105,7 +105,7 @@ on:
         value: ${{ jobs.branch-audit-fix.outputs.fix_pr_url ||
           jobs.scheduled-audit-fix.outputs.fix_pr_url }}
       npm_audit_clean_after_fix:
-        description: "whether audit is clean after auto-fix"
+        description: "audit after auto-fix: 'true' clean, 'false' open findings, 'unknown' the audit failed"
         value: ${{ jobs.branch-audit-fix.outputs.audit_clean_after_fix ||
           jobs.scheduled-audit-fix.outputs.audit_clean_after_fix }}
 
