@@ -471,6 +471,7 @@ jobs:
         env:
           MODE: ${{ inputs.mode }}
           BASE_BRANCH: ${{ steps.meta.outputs.base_branch }}
+          HAS_CHANGES: ${{ steps.changes.outputs.has_changes }}
         run: |
           {
             echo "## npm audit auto-fix"
@@ -478,12 +479,14 @@ jobs:
             echo "|---|---|"
             echo "| Mode | \`$MODE\` |"
             echo "| Base branch | \`${BASE_BRANCH:-—}\` |"
-            echo "| Changes found | ${{ steps.changes.outputs.has_changes }} |"
-            if [ "${{ steps.changes.outputs.has_changes }}" = "true" ]; then
+            echo "| Changes found | ${HAS_CHANGES:-—} |"
+            if [ "$HAS_CHANGES" = "true" ]; then
               echo "| Audit clean after fix | ${{ steps.verify.outputs.clean }} |"
               echo "| Fix branch | \`${{ steps.meta.outputs.fix_branch }}\` |"
               echo "| Fix PR | ${{ steps.open_pr.outputs.pr_url }} |"
-            else
+            elif [ "$HAS_CHANGES" = "false" ]; then
               echo "| Reason | Remaining findings require a manual major update or have no upstream fix yet |"
+            else
+              echo "| Reason | The job stopped before the check for changes – see the job log |"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
