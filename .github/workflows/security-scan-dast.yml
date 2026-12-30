@@ -23,7 +23,7 @@ on:
         required: false
         type: number
       fail_on_warn:
-        description: "fail the workflow on warnings (true) or only on errors (false)"
+        description: "fail the job when ZAP reports findings rated WARN or FAIL (true), or never because of findings, not even those that rules_file sets to FAIL (false); a scan that itself fails (ZAP exit code 3) fails the job either way"
         default: false
         required: false
         type: boolean
