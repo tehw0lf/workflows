@@ -18,7 +18,7 @@ on:
         required: false
         type: string
       max_duration_minutes:
-        description: "maximum scan duration in minutes for full scans (0 = unlimited)"
+        description: "maximum duration of the active scan in minutes, full scans only (0 = no limit in ZAP); the job itself is cancelled after 90 minutes in any case"
         default: 60
         required: false
         type: number
