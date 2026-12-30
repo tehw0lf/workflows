@@ -87,7 +87,7 @@ on:
         required: false
         type: string
       docker_meta:
-        description: "docker metadata as json array ([{'name':'docker-image-name','file':'docker/app/Dockerfile'}]); file is relative to the repository root, not to root_dir"
+        description: 'docker metadata as json array ([{"name":"docker-image-name","file":"docker/app/Dockerfile"}]); file is relative to the repository root, not to root_dir'
         default: ""
         required: false
         type: string

@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       docker_meta:
-        description: "docker metadata as json array ([{'name':'docker-image-name','file':'docker/app/Dockerfile'}])"
+        description: 'docker metadata as json array ([{"name":"docker-image-name","file":"docker/app/Dockerfile"}])'
         default: ""
         required: false
         type: string

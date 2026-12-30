@@ -19,7 +19,7 @@ on:
         required: false
         type: string
       docker_meta:
-        description: "docker metadata as json array ([{'name':'docker-image-name','file':'docker/app/Dockerfile'}]); file is relative to the repository root, not to root_dir"
+        description: 'docker metadata as json array ([{"name":"docker-image-name","file":"docker/app/Dockerfile"}]); file is relative to the repository root, not to root_dir'
         default: ""
         required: false
         type: string
@@ -130,7 +130,7 @@ jobs:
         run: |
           if ! echo "$DOCKER_META" | jq . > /dev/null 2>&1; then
             echo "::error::[Docker] Invalid input 'docker_meta': not valid JSON"
-            echo "::error::[Docker] Expected: [{'name':'image-name','file':'path/to/Dockerfile'}]"
+            echo '::error::[Docker] Expected: [{"name":"image-name","file":"path/to/Dockerfile"}]'
             echo "::error::[Docker] Received: $DOCKER_META"
             echo "FAILURE_REASON=invalid_input" >> $GITHUB_ENV
             exit 3

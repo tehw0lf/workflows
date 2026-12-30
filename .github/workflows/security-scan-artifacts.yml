@@ -34,7 +34,7 @@ on:
         required: false
         type: number
       docker_meta:
-        description: "docker metadata as json array ([{'name':'docker-image-name','file':'docker/app/Dockerfile'}]); file is relative to the repository root, not to root_dir"
+        description: 'docker metadata as json array ([{"name":"docker-image-name","file":"docker/app/Dockerfile"}]); file is relative to the repository root, not to root_dir'
         default: ""
         required: false
         type: string
@@ -266,6 +266,12 @@ jobs:
           TRIVY_SEVERITY: ${{ inputs.trivy_severity }}
           TRIVY_EXIT_CODE: ${{ inputs.trivy_exit_code }}
         run: |
+          # The loop below gets no input from such a value and would pass without a scan.
+          if ! echo "$DOCKER_META" | jq -es 'length == 1 and (.[0] | type == "array" and length > 0)' > /dev/null 2>&1; then
+            echo "::error::[Docker Scan] Invalid input 'docker_meta': not a non-empty JSON array"
+            echo '::error::[Docker Scan] Expected: [{"name":"image-name","file":"path/to/Dockerfile"}]'
+            exit 3
+          fi
           mkdir -p trivy-sarif
           echo "$DOCKER_META" | jq -c '.[]' | while read -r image; do
             name=$(echo "$image" | jq -r '.name')
