@@ -23,7 +23,7 @@ on:
         required: false
         type: number
       fail_on_warn:
-        description: "fail the job when ZAP reports findings rated WARN or FAIL (true), or never because of findings, not even those that rules_file sets to FAIL (false); a scan that itself fails (ZAP exit code 3) fails the job either way"
+        description: "fail the job when ZAP reports findings rated WARN or FAIL (true), or never because of findings, not even those that rules_file sets to FAIL (false); a scan that itself fails (ZAP exit code 3) or leaves no report fails the job either way"
         default: false
         required: false
         type: boolean
@@ -34,7 +34,7 @@ on:
         type: string
     outputs:
       zap_result:
-        description: "outcome of the scan step that ran (success, failure or cancelled), skipped when no scan ran"
+        description: "outcome of the scan step that ran (success, failure or cancelled), failure when that scan left no report, skipped when no scan ran"
         value: ${{ jobs.dast_scan.outputs.zap_result }}
     secrets:
       ZAP_AUTH_HEADER_VALUE:
@@ -51,7 +51,7 @@ jobs:
       issues: write
       security-events: write
     outputs:
-      zap_result: ${{ inputs.scan_type == 'full' && steps.zap-full-scan.outcome || steps.zap-scan.outcome }}
+      zap_result: ${{ steps.zap-report.outcome == 'failure' && 'failure' || inputs.scan_type == 'full' && steps.zap-full-scan.outcome || steps.zap-scan.outcome }}
     steps:
       - name: validate scan type
         # same comparison as the scan steps (GitHub ignores case), so a value
@@ -67,6 +67,11 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - name: remove old zap reports
+        # a report file from the checkout would pass the check below although
+        # the scan wrote none
+        run: rm -f report_json.json report_md.md report_html.html
 
       - name: zap baseline scan
         id: zap-scan
@@ -98,6 +103,16 @@ jobs:
           fail_action: ${{ inputs.fail_on_warn }}
           cmd_options: ${{ format('-z "-config scanner.maxScanDurationInMins={0}"', inputs.max_duration_minutes) }}
 
+      - name: check zap report
+        id: zap-report
+        # with fail_action false the actions pass for any exit code of the
+        # container except 3, also when it never ran a scan (e.g. 125 or 137)
+        run: |
+          if [ ! -s report_json.json ]; then
+            echo "::error::[DAST] The scan left no report (report_json.json is missing or empty), so the target was not scanned"
+            exit 1
+          fi
+
       - name: upload zap report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -111,7 +126,7 @@ jobs:
       - name: generate summary
         if: always()
         env:
-          ZAP_RESULT: ${{ inputs.scan_type == 'full' && steps.zap-full-scan.outcome || steps.zap-scan.outcome }}
+          ZAP_RESULT: ${{ steps.zap-report.outcome == 'failure' && 'failure' || inputs.scan_type == 'full' && steps.zap-full-scan.outcome || steps.zap-scan.outcome }}
         run: |
           echo "### ZAP DAST Scan Results (${{ inputs.scan_type }})" >> $GITHUB_STEP_SUMMARY
           echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
