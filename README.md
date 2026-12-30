@@ -75,7 +75,7 @@ _Project & build_
 | `tool` | `none` | Build tool: `npm`, `yarn`, `uv`, `cargo`, `go`, `./gradlew`, `mvn`, `bash` |
 | `root_dir` | `.` | Path to project root (set this for monorepos) |
 | `head_ref` | `""` | Branch that triggered the run — pass `${{ github.head_ref }}` |
-| `runner` | `ubuntu-latest` | Runner label for all jobs. Its default shell must be bash, because the command inputs (`install`, `format`, `lint`, `test`, `e2e`, `build_branch`, `build_main`, `post_build_script`) run through `eval`; Windows runners are not supported |
+| `runner` | `ubuntu-latest` | Runner label for all jobs. Its default shell must be bash, because the command inputs (`install`, `format`, `lint`, `test`, `e2e`, `build_branch`, `build_main`, `post_build_script`, `docker_pre`, `release_pre`) run through `eval`; Windows runners are not supported |
 | `install` | `""` | Install script |
 | `format` | `""` | Format script |
 | `lint` | `""` | Lint script |
@@ -83,7 +83,7 @@ _Project & build_
 | `e2e` | `""` | E2E test script |
 | `build_branch` | `""` | Build script for every event other than `push`, such as `pull_request`. With `tool: npm` or `yarn` and an `artifact_path`, a pull request run from the same repository fails without a build that produces that path |
 | `build_main` | `""` | Build script for `push` runs, on any branch |
-| `post_build_script` | `""` | Script to run after the build step |
+| `post_build_script` | `""` | Script to run after the build step, for `push` runs only, on any branch |
 | `artifact_path` | `""` | Path to build outputs to upload as an artifact |
 | `csp_index_html` | `""` | Path to the built `index.html`, relative to `root_dir`; enables the CSP script hash check together with `csp_header_file` |
 | `csp_header_file` | `""` | Path to the nginx header file with the `Content-Security-Policy`, relative to `root_dir`; enables the CSP script hash check together with `csp_index_html` |
