@@ -139,6 +139,13 @@ jobs:
           REGISTRY: ${{ inputs.registry }}
           DOCKER_NAMESPACE: ${{ inputs.docker_namespace }}
         run: |
+          # Without pipefail a value that jq cannot read, or one without entries,
+          # gives an empty list, and the scan would be skipped in a green job.
+          if ! echo "$DOCKER_META" | jq -es 'length == 1 and (.[0] | type == "array" and length > 0 and all(.[]; type == "object" and .name != null))' > /dev/null 2>&1; then
+            echo "::error::[Post-Publish Verification] Invalid input 'docker_meta': not a non-empty JSON array of objects with a name"
+            echo '::error::[Post-Publish Verification] Expected: [{"name":"image-name","file":"path/to/Dockerfile"}]'
+            exit 3
+          fi
           images=$(echo "$DOCKER_META" | jq -r '.[].name' | while read -r name; do echo "$REGISTRY/$DOCKER_NAMESPACE/$name:latest"; done | paste -sd "," -)
           echo "images=$images" >> $GITHUB_OUTPUT
           echo "📦 Images to scan: $images"

@@ -475,6 +475,7 @@ with:
 - ✅ **Trivy**: Scans published Docker images pulled from registry
 - ✅ **GHCR Authentication**: Logs in with the workflow's `GITHUB_TOKEN` (`github.token`)
 - ✅ **Supply chain verification**: Detects post-build tampering or vulnerabilities
+- ✅ **Input check**: a `docker_meta` that is set but is not a non-empty JSON array of objects with a `name` fails the verification
 - ✅ **Multi-image support**: Scans all published Docker images
 - ✅ **SARIF uploads**: Results appear in GitHub Security tab
 - ✅ **Skipped without a push**: `build-test-publish.yml` skips the verification when the Docker job published nothing (`outcome` is `nothing-published`), and the summary shows "Skipped"
