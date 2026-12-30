@@ -188,7 +188,7 @@ Core workflow for testing and building applications.
 - ✅ Nx monorepo support
 - ✅ Playwright E2E testing (supports .ts, .js, and .mjs config variants)
 - ✅ Build output uploaded as the artifact `build` for downstream workflows when `artifact_path` is set
-- ✅ Configurable timeouts (45 minutes)
+- ✅ Timeout protection (180 minutes)
 - ✅ Optional CSP script hash check (`csp_index_html` + `csp_header_file`)
 
 **CSP script hash check.** A hash in a `Content-Security-Policy` has to match the exact text of an inline script the build tool emits, and e2e runs against a dev server without the nginx headers, so a build tool update can break the deployed app unnoticed. When both inputs are set, a step after the build hashes every inline script and inline event handler (`on…=` attribute) of the built `index.html` and fails if an `add_header Content-Security-Policy` line in the header file does not allow it. The error names the `'sha256-…'` source to add.
@@ -322,6 +322,7 @@ Publishes a Gradle project to Maven Central through the Central Portal.
 - ✅ Snapshot versions rejected (the Portal publishes releases only)
 - ✅ Dry run: sign and publish to Maven Local, no upload
 - ✅ Missing secrets fail early with exit code 2, unsupported `tool` with 3
+- ✅ Timeout protection (75 minutes)
 - ⚠️ Gradle only; `mvn` is rejected until a repository needs it
 
 `set_git_tag` reads the version from `gradle.properties` for `tool: ./gradlew`.
@@ -810,7 +811,7 @@ All jobs depend on successful security scans - **vulnerable code cannot be publi
 
 ### Timeouts
 
-- ✅ Optimized timeouts (5-60 minutes)
+- ✅ Fixed timeouts per job (5-180 minutes); the optional CodeQL job of `security-scan-source.yml` sets none
 - ✅ Prevents runaway builds
 - ✅ Resource usage optimization
 
@@ -1084,7 +1085,7 @@ graph TD
 
 ### Common Issues
 
-1. **Build timeouts**: Adjust timeout values in workflow files
+1. **Build timeouts**: the job limits are fixed in the reusable workflows and no input changes them; a build that exceeds its limit has to get faster, or the limit has to be changed in this repository
 2. **Cache misses**: Check cache key patterns and dependencies
 3. **Permission errors**: Verify repository secrets and permissions
 4. **Artifact not found**: Ensure `artifact_path` is correctly set
