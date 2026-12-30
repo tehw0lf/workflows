@@ -229,9 +229,6 @@ This repository doesn't contain traditional build commands since it's pure GitHu
 # Lint workflows with actionlint (recommended)
 actionlint .github/workflows/*.yml
 
-# Validate YAML syntax
-yamllint .github/workflows/
-
 # Test workflow locally (if using act)
 act -W .github/workflows/test-and-build.yml
 
