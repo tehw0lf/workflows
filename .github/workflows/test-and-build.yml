@@ -39,17 +39,17 @@ on:
         required: false
         type: string
       build_branch:
-        description: "build script to use in branch run"
+        description: "build script for every event other than push, such as pull_request"
         default: ""
         required: false
         type: string
       build_main:
-        description: "build script to use in main run"
+        description: "build script for push runs, on any branch"
         default: ""
         required: false
         type: string
       post_build_script:
-        description: "build script to use in main run"
+        description: "script to run after the build step, for push runs only, on any branch"
         default: ""
         required: false
         type: string
