@@ -62,7 +62,7 @@ on:
         description: "URL of the opened fix PR"
         value: ${{ jobs.audit_fix.outputs.fix_pr_url }}
       audit_clean_after_fix:
-        description: "'true' if npm audit passes after fix, 'false' otherwise"
+        description: "'true' if npm audit passes after fix, 'false' with open findings, 'unknown' if the audit itself failed"
         value: ${{ jobs.audit_fix.outputs.audit_clean_after_fix }}
 
 jobs:
@@ -179,14 +179,21 @@ jobs:
           AUDIT_EXIT=$?
           set -e
 
+          # npm audit exits 1 for findings and for a failed audit alike; only a
+          # completed one has "vulnerabilities". jq 1.6 passes empty input.
           if [ "$AUDIT_EXIT" -eq 0 ]; then
             echo "clean=true" >> "$GITHUB_OUTPUT"
             echo "✅ npm audit passes after fix"
-          else
+          elif [ -s /tmp/audit-after.json ] \
+            && jq -e '.vulnerabilities' /tmp/audit-after.json > /dev/null 2>&1; then
             echo "clean=false" >> "$GITHUB_OUTPUT"
             echo "⚠️  npm audit still has findings after fix – will note in PR"
             jq -r '.vulnerabilities | to_entries[] | "\(.value.severity): \(.key)"' \
               /tmp/audit-after.json 2>/dev/null || true
+          else
+            echo "clean=unknown" >> "$GITHUB_OUTPUT"
+            echo "::warning::npm audit failed after the fix, the result is not verified"
+            jq -r '.message // empty' /tmp/audit-after.json 2>/dev/null || true
           fi
 
       - name: parse package changes
@@ -404,8 +411,10 @@ jobs:
         run: |
           if [ "$CLEAN" = "true" ]; then
             AUDIT_STATUS="✅ \`npm audit\` is **clean** after this fix – CI should pass."
-          else
+          elif [ "$CLEAN" = "false" ]; then
             AUDIT_STATUS="⚠️ \`npm audit\` still has **open findings** after this fix. Please review manually."
+          else
+            AUDIT_STATUS="⚠️ \`npm audit\` failed after this fix, so it is **not verified** whether findings remain. The CI of this pull request or a new run has to show it."
           fi
 
           TABLE=$(node -e "
