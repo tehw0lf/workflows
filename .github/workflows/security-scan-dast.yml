@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       scan_type:
-        description: "scan type - baseline (passive, ~5min) or full (active+passive, ~30-60min)"
+        description: "scan type - baseline (passive, ~5min) or full (active+passive, ~30-60min); any other value fails the job"
         default: "baseline"
         required: false
         type: string
@@ -53,6 +53,16 @@ jobs:
     outputs:
       zap_result: ${{ steps.zap-scan.outcome }}
     steps:
+      - name: validate scan type
+        # same comparison as the scan steps (GitHub ignores case), so a value
+        # either runs a scan or fails here
+        if: ${{ inputs.scan_type != 'baseline' && inputs.scan_type != 'full' }}
+        env:
+          SCAN_TYPE: ${{ inputs.scan_type }}
+        run: |
+          echo "::error::[DAST] Invalid input 'scan_type': expected baseline or full, received '$SCAN_TYPE'"
+          exit 3
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
