@@ -134,75 +134,12 @@ jobs:
           npm audit --json > /tmp/audit-before.json
           set -e
 
-      - name: npm audit fix
-        # omit_dev is left out on purpose, so that dev findings are fixed too
-        # npm audit fix also exits non-zero when findings remain. It audits
-        # before the fix and again afterwards, and the JSON output holds only
-        # the second result. A failed first request shows only in the verbose
-        # log, also with exit 0 (audit-level in .npmrc). The other options keep
-        # a project's .npmrc from hiding that line or the JSON: loglevel, color,
-        # heading, and script output ahead of the JSON. A changed lockfile is
-        # kept, so that a fix that was written is not lost. Older npm writes
-        # "npm verb" instead of "npm verbose", and jq 1.6 passes empty input.
+      - name: write lockfile reader
+        # read by the steps below; before and after are the packages of the
+        # committed lockfile and of the one in the working tree. They are read
+        # when the module is loaded
         run: |
-          set +e
-          npm audit fix --json --loglevel=verbose --color=false --heading=npm --foreground-scripts=false > /tmp/audit-fix.json 2> /tmp/audit-fix.log
-          status=$?
-          set -e
-          grep -Ev '^npm (verbose|verb|http) ' /tmp/audit-fix.log >&2 || true
-          if git diff --quiet package-lock.json \
-            && { grep -E '^npm (verbose|verb) audit error' /tmp/audit-fix.log >&2 \
-              || { [ "$status" -ne 0 ] \
-                && ! { [ -s /tmp/audit-fix.json ] \
-                  && jq -e '.audit.vulnerabilities' /tmp/audit-fix.json > /dev/null 2>&1; }; }; }; then
-            echo "::error::npm audit fix itself failed, the findings were not processed. See the log above."
-            exit 1
-          fi
-          jq -r '.audit.vulnerabilities // {} | to_entries[] | "\(.value.severity): \(.key)"' /tmp/audit-fix.json || true
-
-      - name: check for changes
-        id: changes
-        run: |
-          if git diff --quiet package-lock.json; then
-            echo "has_changes=false" >> "$GITHUB_OUTPUT"
-            echo "No changes to package-lock.json – remaining findings need a manual major update or have no fix yet"
-          else
-            echo "has_changes=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: verify audit after fix
-        id: verify
-        if: steps.changes.outputs.has_changes == 'true'
-        run: |
-          set +e
-          npm audit --audit-level=${{ inputs.severity_threshold }}${{ inputs.omit_dev && ' --omit=dev' || '' }} --json > /tmp/audit-after.json
-          AUDIT_EXIT=$?
-          set -e
-
-          # npm audit exits 1 for findings and for a failed audit alike; only a
-          # completed one has "vulnerabilities". jq 1.6 passes empty input.
-          if [ "$AUDIT_EXIT" -eq 0 ]; then
-            echo "clean=true" >> "$GITHUB_OUTPUT"
-            echo "✅ npm audit passes after fix"
-          elif [ -s /tmp/audit-after.json ] \
-            && jq -e '.vulnerabilities' /tmp/audit-after.json > /dev/null 2>&1; then
-            echo "clean=false" >> "$GITHUB_OUTPUT"
-            echo "⚠️  npm audit still has findings after fix – will note in PR"
-            jq -r '.vulnerabilities | to_entries[] | "\(.value.severity): \(.key)"' \
-              /tmp/audit-after.json 2>/dev/null || true
-          else
-            echo "clean=unknown" >> "$GITHUB_OUTPUT"
-            echo "::warning::npm audit failed after the fix, the result is not verified"
-            jq -r '.message // empty' /tmp/audit-after.json 2>/dev/null || true
-          fi
-
-      - name: parse package changes
-        id: changes_detail
-        if:
-          steps.changes.outputs.has_changes == 'true' && steps.verify.outcome !=
-          'skipped'
-        run: |
-          node - <<'EOF'
+          cat > /tmp/lockfiles.cjs <<'EOF'
           const { execSync } = require('child_process');
           const fs = require('fs');
 
@@ -251,6 +188,97 @@ jobs:
             { maxBuffer: 256 * 1024 * 1024 }).toString()));
           const after = packagesOf(JSON.parse(
             fs.readFileSync('package-lock.json', 'utf8')));
+
+          module.exports = { before, after };
+          EOF
+          cat > /tmp/lockfile-changed.cjs <<'EOF'
+          // a fix changes or removes a copy that had a version; npm also
+          // rewrites a lockfile (version 1) without doing either
+          const { before, after } = require('/tmp/lockfiles.cjs');
+          const installed = /(^|\/)node_modules\//;
+          console.log(Object.entries(before).some(([key, entry]) =>
+            installed.test(key) && entry.version &&
+            after[key]?.version !== entry.version));
+          EOF
+
+      - name: npm audit fix
+        # omit_dev is left out on purpose, so that dev findings are fixed too
+        # npm audit fix also exits non-zero when findings remain. It audits
+        # before the fix and again afterwards, and the JSON output holds only
+        # the second result. A failed first request shows only in the verbose
+        # log, also with exit 0 (audit-level in .npmrc). The other options keep
+        # a project's .npmrc from hiding that line or the JSON: loglevel, color,
+        # heading, and script output ahead of the JSON. A lockfile with changed
+        # packages is kept, so that a fix that was written is not lost. Older npm
+        # writes "npm verb" instead of "npm verbose", and jq 1.6 passes empty
+        # input.
+        id: fix
+        run: |
+          set +e
+          npm audit fix --json --loglevel=verbose --color=false --heading=npm --foreground-scripts=false > /tmp/audit-fix.json 2> /tmp/audit-fix.log
+          status=$?
+          set -e
+          grep -Ev '^npm (verbose|verb|http) ' /tmp/audit-fix.log >&2 || true
+          # an error of the comparison ends the step here
+          changed=$(node /tmp/lockfile-changed.cjs)
+          echo "packages_changed=$changed" >> "$GITHUB_OUTPUT"
+          if [ "$changed" = "false" ] \
+            && { grep -E '^npm (verbose|verb) audit error' /tmp/audit-fix.log >&2 \
+              || { [ "$status" -ne 0 ] \
+                && ! { [ -s /tmp/audit-fix.json ] \
+                  && jq -e '.audit.vulnerabilities' /tmp/audit-fix.json > /dev/null 2>&1; }; }; }; then
+            echo "::error::npm audit fix itself failed, the findings were not processed. See the log above."
+            exit 1
+          fi
+          jq -r '.audit.vulnerabilities // {} | to_entries[] | "\(.value.severity): \(.key)"' /tmp/audit-fix.json || true
+
+      - name: check for changes
+        id: changes
+        env:
+          PACKAGES_CHANGED: ${{ steps.fix.outputs.packages_changed }}
+        run: |
+          echo "has_changes=$PACKAGES_CHANGED" >> "$GITHUB_OUTPUT"
+          if [ "$PACKAGES_CHANGED" = "false" ]; then
+            git diff --quiet package-lock.json || echo "npm only rewrote package-lock.json, no package changed"
+            echo "No package changed – remaining findings need a manual major update or have no fix yet"
+          fi
+
+      - name: verify audit after fix
+        id: verify
+        if: steps.changes.outputs.has_changes == 'true'
+        run: |
+          set +e
+          npm audit --audit-level=${{ inputs.severity_threshold }}${{ inputs.omit_dev && ' --omit=dev' || '' }} --json > /tmp/audit-after.json
+          AUDIT_EXIT=$?
+          set -e
+
+          # npm audit exits 1 for findings and for a failed audit alike; only a
+          # completed one has "vulnerabilities". jq 1.6 passes empty input.
+          if [ "$AUDIT_EXIT" -eq 0 ]; then
+            echo "clean=true" >> "$GITHUB_OUTPUT"
+            echo "✅ npm audit passes after fix"
+          elif [ -s /tmp/audit-after.json ] \
+            && jq -e '.vulnerabilities' /tmp/audit-after.json > /dev/null 2>&1; then
+            echo "clean=false" >> "$GITHUB_OUTPUT"
+            echo "⚠️  npm audit still has findings after fix – will note in PR"
+            jq -r '.vulnerabilities | to_entries[] | "\(.value.severity): \(.key)"' \
+              /tmp/audit-after.json 2>/dev/null || true
+          else
+            echo "clean=unknown" >> "$GITHUB_OUTPUT"
+            echo "::warning::npm audit failed after the fix, the result is not verified"
+            jq -r '.message // empty' /tmp/audit-after.json 2>/dev/null || true
+          fi
+
+      - name: parse package changes
+        id: changes_detail
+        if:
+          steps.changes.outputs.has_changes == 'true' && steps.verify.outcome !=
+          'skipped'
+        run: |
+          node - <<'EOF'
+          const fs = require('fs');
+
+          const { before, after } = require('/tmp/lockfiles.cjs');
 
           const installed = /(^|\/)node_modules\//;
           const dependencyFields = ['dependencies', 'devDependencies',
