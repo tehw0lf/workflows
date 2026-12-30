@@ -216,7 +216,9 @@ jobs:
 
       - name: run release pre script if present
         if: ${{ inputs.release_pre != '' && steps.check_artifact_exists.outputs.exists == 'true' && steps.check_release_exists.outputs.release_exists != 'true' }}
-        run: ${{ inputs.release_pre }}
+        env:
+          RELEASE_PRE_SCRIPT: ${{ inputs.release_pre }}
+        run: eval "$RELEASE_PRE_SCRIPT"
 
       - uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         id: release
