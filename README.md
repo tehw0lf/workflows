@@ -518,6 +518,7 @@ scheduled: scheduled or manual run → npm audit fails → fix PR against the ba
 
 **Features:**
 - ✅ Runs `npm audit fix` without `--force`: findings that need a major update stay open
+- ✅ Fails the job when `npm audit fix` itself fails (for example when the registry is unreachable), instead of reporting findings without a fix
 - ✅ Opens a PR with a summary table
 - ✅ Verifies whether the audit is clean after the fix
 - ✅ The check after the fix follows `omit_dev` like the calling security scan; `npm audit fix` runs without `--omit=dev` and covers dev dependencies as well

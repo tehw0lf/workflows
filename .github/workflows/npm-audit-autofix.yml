@@ -136,10 +136,19 @@ jobs:
 
       - name: npm audit fix
         # omit_dev is left out on purpose, so that dev findings are fixed too
+        # npm audit fix also exits non-zero when findings remain. Only a
+        # completed audit has .audit.vulnerabilities in the JSON output, which
+        # a project's loglevel=silent would suppress.
         run: |
           set +e
-          npm audit fix
+          npm audit fix --json --loglevel=notice > /tmp/audit-fix.json
+          status=$?
           set -e
+          if [ "$status" -ne 0 ] && ! jq -e '.audit.vulnerabilities' /tmp/audit-fix.json > /dev/null 2>&1; then
+            echo "::error::npm audit fix itself failed, the findings were not processed. See the log above."
+            exit 1
+          fi
+          jq -r '.audit.vulnerabilities // {} | to_entries[] | "\(.value.severity): \(.key)"' /tmp/audit-fix.json || true
 
       - name: check for changes
         id: changes
