@@ -50,9 +50,11 @@ jobs:
 
       - name: validate artifact availability
         if: ${{ inputs.artifact_path != '' && steps.check_artifact_exists.outputs.exists != 'true' }}
+        env:
+          ARTIFACT_PATH: ${{ inputs.artifact_path }}
         run: |
           echo "::error::[PyPI] Build artifact 'build' not found"
-          echo "::error::[PyPI] Expected artifact at: ${{ inputs.artifact_path }}"
+          echo "::error::[PyPI] Expected artifact at: $ARTIFACT_PATH"
           echo "::error::[PyPI] This usually means the build step failed or didn't produce artifacts"
           echo "FAILURE_REASON=missing_artifact" >> $GITHUB_ENV
           exit 1
