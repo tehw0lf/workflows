@@ -105,11 +105,11 @@ jobs:
 
       - name: check zap report
         id: zap-report
-        # with fail_action false the actions pass for any exit code of the
-        # container except 3, also when it never ran a scan (e.g. 125 or 137)
+        # with fail_action false the actions can pass although the container left
+        # no report, e.g. when it could not start (125) or was killed (137)
         run: |
           if [ ! -s report_json.json ]; then
-            echo "::error::[DAST] The scan left no report (report_json.json is missing or empty), so the target was not scanned"
+            echo "::error::[DAST] The scan left no report (report_json.json is missing or empty), so it did not run or did not finish"
             exit 1
           fi
 
