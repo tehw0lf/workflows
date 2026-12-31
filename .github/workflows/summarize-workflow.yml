@@ -120,6 +120,10 @@ jobs:
           CRATES_IO_OUTCOME: ${{ inputs.publish_crates_io_outcome }}
           MAVEN_CENTRAL_RESULT: ${{ inputs.publish_maven_central_result }}
           MAVEN_CENTRAL_OUTCOME: ${{ inputs.publish_maven_central_outcome }}
+          SECURITY_SCAN_SOURCE_RESULT: ${{ inputs.security_scan_source_result }}
+          SECURITY_SCAN_ARTIFACTS_RESULT: ${{ inputs.security_scan_artifacts_result }}
+          TEST_AND_BUILD_RESULT: ${{ inputs.test_and_build_result }}
+          POST_PUBLISH_VERIFICATION_RESULT: ${{ inputs.post_publish_verification_result }}
         run: |
           # Function to get status emoji and text
           get_status() {
@@ -159,11 +163,11 @@ jobs:
           add_job_row "Workflow Lint" "$LINT_RESULT" "Passed"
 
           # Security Scanning (no artifact tracking)
-          add_job_row "🔒 Security Scan (Source)" "${{ inputs.security_scan_source_result }}" "Passed"
-          add_job_row "🔒 Security Scan (Artifacts)" "${{ inputs.security_scan_artifacts_result }}" "Passed"
+          add_job_row "🔒 Security Scan (Source)" "$SECURITY_SCAN_SOURCE_RESULT" "Passed"
+          add_job_row "🔒 Security Scan (Artifacts)" "$SECURITY_SCAN_ARTIFACTS_RESULT" "Passed"
 
           # Build & Test (no artifact tracking)
-          add_job_row "Build & Test" "${{ inputs.test_and_build_result }}" "Success"
+          add_job_row "Build & Test" "$TEST_AND_BUILD_RESULT" "Success"
 
           # Git tag (no artifact tracking). A success does not mean a new tag:
           # it may exist already, or there is no version.
@@ -246,7 +250,7 @@ jobs:
           esac
 
           # Post-publish verification (no artifact tracking)
-          add_job_row "🔒 Post-Publish Verification" "${{ inputs.post_publish_verification_result }}" "Verified"
+          add_job_row "🔒 Post-Publish Verification" "$POST_PUBLISH_VERIFICATION_RESULT" "Verified"
 
           # Convert artifacts array to JSON
           if [ ${#artifacts[@]} -eq 0 ]; then
