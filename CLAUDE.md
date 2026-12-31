@@ -240,7 +240,7 @@ grep -r "uses.*/.github/workflows" .github/workflows/
 The repository uses [actionlint](https://github.com/rhysd/actionlint) for static analysis of workflow files:
 - **Pre-execution validation gate**: The `lint.yml` workflow is called as the first job in `build-test-publish.yml`
 - **Safety mechanism**: All jobs depend on successful lint validation - invalid workflows cannot execute
-- **Automated CI**: Also runs independently on every push/PR affecting workflow files
+- **Automated CI**: Also runs independently on every pull request, whatever files it changes, and on a push to `main` that changes `.github/workflows/**`, `.github/actionlint.yaml` or `.github/scripts/**`; a push to another branch without a pull request is not linted
 - **Local validation**: Run `actionlint .github/workflows/*.yml` before committing
 - **Version-source blocks**: In this repository `lint.yml` also compares the marked blocks (see GitHub Release Versioning); this step is skipped in callers
 - **Reusable workflow support**: actionlint validates inputs/outputs/secrets in reusable workflows
