@@ -106,6 +106,7 @@ jobs:
           actionlint -color -config-file .github/actionlint.yaml .github/workflows/*.yml
 
       - name: Update Gist cache with validated hash
+        id: gist-update
         if: |
           steps.gist-cache.outputs.cache-hit != 'true' &&
           steps.context.outputs.is_workflow_repo == 'true'
@@ -127,16 +128,22 @@ jobs:
           # Update Gist with latest validated hash
           echo "$HASH" > validated-hashes.txt
           gh gist edit "$GIST_ID" validated-hashes.txt
+          echo "written=true" >> $GITHUB_OUTPUT
           echo "::notice::[Lint] Updated Gist cache for cross-repository sharing"
 
       - name: Workflow validation summary
         env:
           CACHE_HIT: ${{ steps.gist-cache.outputs.cache-hit }}
+          GIST_WRITTEN: ${{ steps.gist-update.outputs.written }}
         run: |
           if [ "$CACHE_HIT" = "true" ]; then
             echo "✅ Workflow validation passed (cross-repository Gist cache)"
             echo "::notice::[Lint] Validation result retrieved from Gist cache"
           else
             echo "✅ All workflows passed actionlint validation"
-            echo "::notice::[Lint] Validation completed and cached in Gist for future runs"
+            if [ "$GIST_WRITTEN" = "true" ]; then
+              echo "::notice::[Lint] Validation completed and cached in Gist for future runs"
+            else
+              echo "::notice::[Lint] Validation completed, result not cached in Gist"
+            fi
           fi
