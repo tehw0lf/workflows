@@ -285,15 +285,15 @@ The lint workflow implements intelligent caching to avoid redundant validation:
 - **Hash-based cache key**: Generates SHA256 hash of all workflow files
 - **Cross-repository sharing**: Every repository using these workflows reads the cache (a public Gist), but only runs in `tehw0lf/workflows` with `WORKFLOW_VALIDATION_TOKEN` write it, each write replacing the stored hash. A miss in a calling repository is validated but not stored, so the next caller misses as well until such a run has written the hash
 - **Automatic invalidation**: Cache key changes when any workflow file is modified
-- **Performance**: Runs skip validation while the Gist holds the hash of the current workflows (1-2 second overhead vs 30+ seconds)
+- **Performance**: While the Gist holds the hash of the current workflows, a run skips installing and running actionlint
 
 **Example flow:**
 1. A run in `tehw0lf/workflows` with the token → cache miss → validates workflows → writes hash `abc123` to the Gist
 2. Repository A (caller, same workflow version) → cache hit for `abc123` → skips validation ✅
-3. Workflow updated in main → hash becomes `def456` → every caller misses and validates, without storing the result, until a run in `tehw0lf/workflows` with the token has written `def456`
-4. Callers → cache hit for `def456` → skip validation ✅
+3. A pull request in `tehw0lf/workflows` changes a workflow → its run with the token writes hash `def456`, replacing `abc123` → callers, which use `main`, miss and validate without storing the result while the pull request is open
+4. The pull request is merged → callers → cache hit for `def456` → skip validation ✅. If the stored hash is not the one of `main` (another write in between, for example), callers miss until a run in `tehw0lf/workflows` with the token has written it
 
-This dramatically reduces validation overhead while maintaining safety guarantees.
+This avoids repeating the validation of unchanged workflows.
 
 ### Security Considerations
 - All workflows implement input validation and sanitization
