@@ -63,6 +63,11 @@ jobs:
           persist-credentials: false
 
       - name: write lighthouserc
+        env:
+          MIN_PERFORMANCE: ${{ inputs.min_performance }}
+          MIN_ACCESSIBILITY: ${{ inputs.min_accessibility }}
+          MIN_BEST_PRACTICES: ${{ inputs.min_best_practices }}
+          MIN_SEO: ${{ inputs.min_seo }}
         run: |
           cat > .lighthouserc.json << 'RCEOF'
           {
@@ -79,10 +84,10 @@ jobs:
           }
           RCEOF
           jq \
-            --argjson MIN_PERF "${{ inputs.min_performance }}" \
-            --argjson MIN_A11Y "${{ inputs.min_accessibility }}" \
-            --argjson MIN_BP "${{ inputs.min_best_practices }}" \
-            --argjson MIN_SEO "${{ inputs.min_seo }}" \
+            --argjson MIN_PERF "$MIN_PERFORMANCE" \
+            --argjson MIN_A11Y "$MIN_ACCESSIBILITY" \
+            --argjson MIN_BP "$MIN_BEST_PRACTICES" \
+            --argjson MIN_SEO "$MIN_SEO" \
             '.ci.assert.assertions."categories:performance"[1].minScore = ($MIN_PERF / 100) |
              .ci.assert.assertions."categories:accessibility"[1].minScore = ($MIN_A11Y / 100) |
              .ci.assert.assertions."categories:best-practices"[1].minScore = ($MIN_BP / 100) |
@@ -92,9 +97,12 @@ jobs:
 
       - name: build urls list
         id: urls
+        env:
+          TARGET_URL: ${{ inputs.target_url }}
+          URLS_JSON: ${{ inputs.urls }}
         run: |
-          BASE_URL="${{ inputs.target_url }}"
-          EXTRA='${{ inputs.urls }}'
+          BASE_URL="$TARGET_URL"
+          EXTRA="$URLS_JSON"
           if [ -n "$EXTRA" ]; then
             URLS=$(echo "$EXTRA" | jq -r '.[]')
             URLS="$BASE_URL"$'\n'"$URLS"

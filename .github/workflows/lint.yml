@@ -24,12 +24,14 @@ jobs:
     steps:
       - name: Detect repository context
         id: context
+        env:
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
         run: |
-          REPO="${{ github.repository }}"
           if [ "$REPO" = "tehw0lf/workflows" ]; then
             echo "is_workflow_repo=true" >> $GITHUB_OUTPUT
             echo "::notice::Running in workflows repository - write mode enabled"
-            echo "workflows_ref=${{ github.sha }}" >> $GITHUB_OUTPUT
+            echo "workflows_ref=$SHA" >> $GITHUB_OUTPUT
           else
             echo "is_workflow_repo=false" >> $GITHUB_OUTPUT
             echo "::notice::Running in external repository - read-only mode"
@@ -54,6 +56,11 @@ jobs:
         working-directory: workflows-repo
         run: bash .github/scripts/check-trivy-pins.sh
 
+      - name: Check for expressions in run scripts
+        if: steps.context.outputs.is_workflow_repo == 'true'
+        working-directory: workflows-repo
+        run: bash .github/scripts/check-run-expressions.sh
+
       - name: Generate workflow hash for cache key
         id: workflow-hash
         run: |
@@ -64,9 +71,10 @@ jobs:
 
       - name: Check Gist cache for validated hash
         id: gist-cache
+        env:
+          HASH: ${{ steps.workflow-hash.outputs.hash }}
         run: |
-          GIST_ID="${{ env.GIST_CACHE_ID }}"
-          HASH="${{ steps.workflow-hash.outputs.hash }}"
+          GIST_ID="$GIST_CACHE_ID"
 
           if [ -z "$GIST_ID" ]; then
             echo "::notice::[Lint] No Gist cache configured"
@@ -104,9 +112,8 @@ jobs:
         env:
           GIST_ID: ${{ env.GIST_CACHE_ID }}
           GH_TOKEN: ${{ secrets.WORKFLOW_VALIDATION_TOKEN }}
+          HASH: ${{ steps.workflow-hash.outputs.hash }}
         run: |
-          HASH="${{ steps.workflow-hash.outputs.hash }}"
-
           if [ -z "$GIST_ID" ]; then
             echo "::notice::[Lint] No Gist cache configured"
             exit 0
@@ -123,8 +130,10 @@ jobs:
           echo "::notice::[Lint] Updated Gist cache for cross-repository sharing"
 
       - name: Workflow validation summary
+        env:
+          CACHE_HIT: ${{ steps.gist-cache.outputs.cache-hit }}
         run: |
-          if [ "${{ steps.gist-cache.outputs.cache-hit }}" = "true" ]; then
+          if [ "$CACHE_HIT" = "true" ]; then
             echo "✅ Workflow validation passed (cross-repository Gist cache)"
             echo "::notice::[Lint] Validation result retrieved from Gist cache"
           else

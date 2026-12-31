@@ -246,9 +246,14 @@ jobs:
       - name: verify audit after fix
         id: verify
         if: steps.changes.outputs.has_changes == 'true'
+        env:
+          SEVERITY_THRESHOLD: ${{ inputs.severity_threshold }}
+          OMIT_DEV_FLAG: ${{ inputs.omit_dev && '--omit=dev' || '' }}
         run: |
           set +e
-          npm audit --audit-level=${{ inputs.severity_threshold }}${{ inputs.omit_dev && ' --omit=dev' || '' }} --json > /tmp/audit-after.json
+          # unquoted on purpose: a threshold with a space is split into several
+          # arguments, and an empty OMIT_DEV_FLAG adds none
+          npm audit --audit-level=$SEVERITY_THRESHOLD $OMIT_DEV_FLAG --json > /tmp/audit-after.json
           AUDIT_EXIT=$?
           set -e
 
@@ -528,6 +533,9 @@ jobs:
           MODE: ${{ inputs.mode }}
           BASE_BRANCH: ${{ steps.meta.outputs.base_branch }}
           HAS_CHANGES: ${{ steps.changes.outputs.has_changes }}
+          CLEAN: ${{ steps.verify.outputs.clean }}
+          FIX_BRANCH: ${{ steps.meta.outputs.fix_branch }}
+          PR_URL: ${{ steps.open_pr.outputs.pr_url }}
         run: |
           {
             echo "## npm audit auto-fix"
@@ -537,9 +545,9 @@ jobs:
             echo "| Base branch | \`${BASE_BRANCH:-—}\` |"
             echo "| Changes found | ${HAS_CHANGES:-—} |"
             if [ "$HAS_CHANGES" = "true" ]; then
-              echo "| Audit clean after fix | ${{ steps.verify.outputs.clean }} |"
-              echo "| Fix branch | \`${{ steps.meta.outputs.fix_branch }}\` |"
-              echo "| Fix PR | ${{ steps.open_pr.outputs.pr_url }} |"
+              echo "| Audit clean after fix | $CLEAN |"
+              echo "| Fix branch | \`$FIX_BRANCH\` |"
+              echo "| Fix PR | $PR_URL |"
             elif [ "$HAS_CHANGES" = "false" ]; then
               echo "| Reason | Remaining findings require a manual major update or have no upstream fix yet |"
             else

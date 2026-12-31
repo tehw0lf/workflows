@@ -279,13 +279,22 @@ jobs:
       - name: npm audit
         id: npm-audit
         if: ${{ inputs.tool == 'npm' }}
-        run: npm audit --audit-level=${{ inputs.npm_audit_severity_threshold }}${{ inputs.npm_audit_omit_dev && ' --omit=dev' || '' }}
+        env:
+          NPM_AUDIT_SEVERITY_THRESHOLD: ${{ inputs.npm_audit_severity_threshold }}
+          OMIT_DEV_FLAG: ${{ inputs.npm_audit_omit_dev && '--omit=dev' || '' }}
+        # unquoted on purpose: a threshold with a space is split into several
+        # arguments, and an empty OMIT_DEV_FLAG adds none
+        run: npm audit --audit-level=$NPM_AUDIT_SEVERITY_THRESHOLD $OMIT_DEV_FLAG
         continue-on-error: false
 
       - name: yarn audit
         id: yarn-audit
         if: ${{ inputs.tool == 'yarn' }}
-        run: yarn audit --level ${{ inputs.npm_audit_severity_threshold }}
+        env:
+          NPM_AUDIT_SEVERITY_THRESHOLD: ${{ inputs.npm_audit_severity_threshold }}
+        # unquoted on purpose: a threshold with a space is split into several
+        # arguments
+        run: yarn audit --level $NPM_AUDIT_SEVERITY_THRESHOLD
         continue-on-error: false
 
       - name: upload security scan reports

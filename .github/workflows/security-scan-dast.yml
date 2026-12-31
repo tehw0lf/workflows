@@ -127,12 +127,14 @@ jobs:
         if: always()
         env:
           ZAP_RESULT: ${{ steps.zap-report.outcome == 'failure' && 'failure' || inputs.scan_type == 'full' && steps.zap-full-scan.outcome || steps.zap-scan.outcome }}
+          SCAN_TYPE: ${{ inputs.scan_type }}
+          TARGET_URL: ${{ inputs.target_url }}
         run: |
-          echo "### ZAP DAST Scan Results (${{ inputs.scan_type }})" >> $GITHUB_STEP_SUMMARY
+          echo "### ZAP DAST Scan Results ($SCAN_TYPE)" >> $GITHUB_STEP_SUMMARY
           echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
           echo "|-------|-------|" >> $GITHUB_STEP_SUMMARY
-          echo "| Target | ${{ inputs.target_url }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Scan type | ${{ inputs.scan_type }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Target | $TARGET_URL |" >> $GITHUB_STEP_SUMMARY
+          echo "| Scan type | $SCAN_TYPE |" >> $GITHUB_STEP_SUMMARY
           echo "| Result | $ZAP_RESULT |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "See **Issues** tab for detailed findings (auto-created by ZAP)." >> $GITHUB_STEP_SUMMARY
