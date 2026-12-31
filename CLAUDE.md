@@ -290,10 +290,8 @@ The lint workflow implements intelligent caching to avoid redundant validation:
 **Example flow:**
 1. A run in `tehw0lf/workflows` with the token → cache miss → validates workflows → writes hash `abc123` to the Gist
 2. Repository A (caller, same workflow version) → cache hit for `abc123` → skips validation ✅
-3. A pull request in `tehw0lf/workflows` changes a workflow → its run with the token writes hash `def456`, replacing `abc123` → callers, which use `main`, miss and validate without storing the result while the pull request is open
+3. A pull request in `tehw0lf/workflows` changes a workflow → its run with the token writes hash `def456`, replacing `abc123` → callers, which use `main`, miss and validate without storing the result until a run writes the hash of `main` again (another pull request's run, for example) or the pull request is merged
 4. The pull request is merged → callers → cache hit for `def456` → skip validation ✅. If the stored hash is not the one of `main` (another write in between, for example), callers miss until a run in `tehw0lf/workflows` with the token has written it
-
-This avoids repeating the validation of unchanged workflows.
 
 ### Security Considerations
 - All workflows implement input validation and sanitization
