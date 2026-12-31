@@ -9,7 +9,13 @@
 # counts, because GitHub expands it too. A run: mapping that starts with
 # shell: or working-directory: (defaults.run) is not a script.
 #
-# Not read: flow style ({ run: ... }), a quoted "run": key and YAML aliases.
+# The key is read as run: or run : at the start of a line, also after "- ".
+# Not read: any other way of writing it, such as flow style ({ run: ... }), a
+# quoted or anchored key, and YAML aliases.
+#
+# Reported although it is no script: an input or other key named run, a line
+# that starts with run: inside another block scalar, and a YAML comment behind
+# a one-line script.
 #
 #   check-run-expressions.sh [<file>...]  default: .github/workflows/*.yml|*.yaml
 set -euo pipefail
@@ -43,9 +49,9 @@ result=$(awk '
     if (blank || indent > column) { check(); next }
     inside = 0
   }
-  /^[[:space:]]*(-[[:space:]]+)?run:([[:space:]]|$)/ {
-    column = index($0, "run:") - 1
-    value = substr($0, column + 5)
+  /^[[:space:]]*(-[[:space:]]+)?run[[:space:]]*:([[:space:]]|$)/ {
+    column = index($0, "run") - 1
+    value = substr($0, index($0, ":") + 1)
     sub(/^[[:space:]]+/, "", value)
     if (value == "" || value ~ /^#/) { pending = 1; next }
     scripts++
