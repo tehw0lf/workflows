@@ -254,7 +254,7 @@ build-test-publish.yml execution flow:
       ├─ Generate hash of all workflow files
       ├─ Check cache for this hash
       ├─ If cache hit: skip validation (instant ✅)
-      └─ If cache miss: run actionlint + cache result
+      └─ If cache miss: run actionlint (only a run in tehw0lf/workflows with WORKFLOW_VALIDATION_TOKEN stores the hash)
   2. security_scan_source (pre-build security) ← MUST PASS
       ├─ Semgrep SAST (all languages)
       ├─ Bandit (Python source code)
@@ -283,15 +283,15 @@ This ensures that workflows on the `main` branch are always valid and secure bef
 #### Cross-Repository Validation Caching
 The lint workflow implements intelligent caching to avoid redundant validation:
 - **Hash-based cache key**: Generates SHA256 hash of all workflow files
-- **Cross-repository sharing**: Cache is shared across ALL repositories using these workflows
+- **Cross-repository sharing**: Every repository using these workflows reads the cache (a public Gist), but only runs in `tehw0lf/workflows` with `WORKFLOW_VALIDATION_TOKEN` write it, each write replacing the stored hash. A miss in a calling repository is validated but not stored, so the next caller misses as well until such a run has written the hash
 - **Automatic invalidation**: Cache key changes when any workflow file is modified
-- **Performance**: Subsequent runs skip validation if workflows haven't changed (1-2 second overhead vs 30+ seconds)
+- **Performance**: Runs skip validation while the Gist holds the hash of the current workflows (1-2 second overhead vs 30+ seconds)
 
 **Example flow:**
-1. Repository A runs workflow → cache miss → validates workflows → caches result with hash `abc123`
-2. Repository B runs workflow (same workflow version) → cache hit for `abc123` → skips validation ✅
-3. Workflow updated in main → hash becomes `def456` → next run is cache miss → validates → caches new result
-4. All repositories using updated workflows → cache hit for `def456` → skip validation ✅
+1. A run in `tehw0lf/workflows` with the token → cache miss → validates workflows → writes hash `abc123` to the Gist
+2. Repository A (caller, same workflow version) → cache hit for `abc123` → skips validation ✅
+3. Workflow updated in main → hash becomes `def456` → every caller misses and validates, without storing the result, until a run in `tehw0lf/workflows` with the token has written `def456`
+4. Callers → cache hit for `def456` → skip validation ✅
 
 This dramatically reduces validation overhead while maintaining safety guarantees.
 
